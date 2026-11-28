@@ -1,0 +1,48 @@
+name: Build macOS Installer
+
+on:
+  push:
+    tags:
+      - 'v*' # Triggers when you push a version tag like v1.0.0
+  workflow_dispatch: # Allows manual runs from the GitHub Actions tab
+
+jobs:
+  build-mac:
+    runs-on: macos-latest # Defaults to Apple Silicon (arm64); use macos-13 for Intel (x64)
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21' # Must be JDK 14 or higher for jpackage
+          distribution: 'temurin'
+
+      - name: Build Fat JAR
+        run: mvn clean package -DskipTests
+        # For Gradle, replace with: ./gradlew shadowJar
+
+      - name: Prepare input directory
+        run: |
+          mkdir -p target/jpackage-input
+          cp target/jedit-1.0.0.jar target/jpackage-input/
+
+      - name: Package macOS Installer (.dmg)
+        run: |
+          jpackage \
+            --type dmg \
+            --name "JEdit" \
+            --app-version "${GITHUB_REF_NAME#v}" \
+            --input target/jpackage-input \
+            --main-jar jedit-1.0.0.jar \
+            --main-class io.github.markbernard.jedit.JEdit \
+            --dest target/installer
+            --icon src/main/resources/icons/jedit.icns
+
+      - name: Upload Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg-installer
+          path: target/installer/*.dmg
