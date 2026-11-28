@@ -21,7 +21,7 @@ jobs:
           distribution: 'temurin'
 
       - name: Build Fat JAR
-        run: mvn clean package -DskipTests
+        run: mvn clean package -DskipTests -Drpm.skipSigning=true
         # For Gradle, replace with: ./gradlew shadowJar
 
       - name: Prepare input directory
