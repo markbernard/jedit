@@ -38,7 +38,7 @@ jobs:
             --input target/jpackage-input \
             --main-jar jedit-1.0.0.jar \
             --main-class io.github.markbernard.jedit.JEdit \
-            --dest target/installer
+            --dest target/installer \
             --icon src/main/resources/icons/jedit.icns
 
       - name: Upload Installer Artifact
