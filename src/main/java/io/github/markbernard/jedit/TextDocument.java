@@ -19,8 +19,10 @@
  */
 package io.github.markbernard.jedit;
 
+import java.awt.AWTKeyStroke;
 import java.awt.BorderLayout;
 import java.awt.Font;
+import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.Toolkit;
 import java.awt.datatransfer.Clipboard;
@@ -45,6 +47,7 @@ import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -161,6 +164,25 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         textScrollPane.getGutter().setBookmarkIcon(new ImageIcon(getClass().getResource("/icons/BookmarkIcon.png")));
         textScrollPane.getGutter().setBookmarkingEnabled(true);
         textScrollPane.setIconRowHeaderEnabled(true);
+        disableCtrlTab(syntaxTextArea);
+    }
+
+    private void disableCtrlTab(JComponent component) {
+        // 1. Remove Ctrl+Tab from Forward Traversal Keys
+        Set<AWTKeyStroke> forwardKeys = new HashSet<>(
+            component.getFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS)
+        );
+        forwardKeys.remove(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.CTRL_DOWN_MASK));
+        component.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, forwardKeys);
+
+        // 2. Remove Ctrl+Shift+Tab from Backward Traversal Keys
+        Set<AWTKeyStroke> backwardKeys = new HashSet<>(
+            component.getFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS)
+        );
+        backwardKeys.remove(KeyStroke.getKeyStroke(
+            KeyEvent.VK_TAB, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK
+        ));
+        component.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, backwardKeys);
     }
     
     /**

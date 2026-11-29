@@ -38,11 +38,12 @@ jobs:
             --input target/jpackage-input \
             --main-jar jedit-1.0.0.jar \
             --main-class io.github.markbernard.jedit.JEdit \
-            --dest target/installer \
-            --icon src/main/resources/icons/jedit.icns
+            --icon "src/main/resources/icons/jedit.icns" \
+            --java-options "-DJEDIT_LOG_LEVEL=WARN" \
+            --dest target/installer 
 
       - name: Upload Installer Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: macos-dmg-installer
           path: target/installer/*.dmg

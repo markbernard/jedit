@@ -19,14 +19,18 @@
  */
 package io.github.markbernard.jedit;
 
+import java.awt.AWTKeyStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GraphicsEnvironment;
+import java.awt.KeyboardFocusManager;
 import java.awt.Toolkit;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseAdapter;
@@ -37,13 +41,18 @@ import java.awt.print.PrinterJob;
 import java.io.File;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import javax.print.attribute.HashPrintRequestAttributeSet;
 import javax.print.attribute.PrintRequestAttributeSet;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
+import javax.swing.InputMap;
 import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -53,6 +62,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.JToolBar;
+import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -145,6 +155,7 @@ public class JEdit implements WindowListener, KeyListener {
         createMenus();
         createToolBar();
         createStatusBar();
+        setupCtrlTab(tabbedPane);
         if (args.length == 0) {
             newDocument();
         } else {
@@ -268,6 +279,52 @@ public class JEdit implements WindowListener, KeyListener {
         bar.add(helpMenu);
         JMenuItem helpAboutMenuItem = new JMenuItem(new HelpAction.AboutAction(this));
         helpMenu.add(helpAboutMenuItem);
+    }
+    
+    private void setupCtrlTab(JTabbedPane tabbedPane) {
+        KeyStroke ctrlTab = KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.CTRL_DOWN_MASK);
+        KeyStroke ctrlShiftTab = KeyStroke.getKeyStroke(KeyEvent.VK_TAB, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK);
+
+        // 1. Remove Ctrl+Tab and Ctrl+Shift+Tab from focus traversal keys
+        Set<AWTKeyStroke> forwardKeys = new HashSet<>(tabbedPane.getFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS));
+        forwardKeys.remove(ctrlTab);
+        tabbedPane.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, forwardKeys);
+
+        Set<AWTKeyStroke> backwardKeys = new HashSet<>(tabbedPane.getFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS));
+        backwardKeys.remove(ctrlShiftTab);
+        tabbedPane.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, backwardKeys);
+
+        // 2. Bind the keystrokes to the JTabbedPane's WHEN_ANCESTOR_OF_FOCUSED_COMPONENT InputMap
+        InputMap inputMap = tabbedPane.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+        inputMap.put(ctrlTab, "navigateNextTab");
+        inputMap.put(ctrlShiftTab, "navigatePreviousTab");
+
+        // 3. Define the actions to cycle through tabs
+        tabbedPane.getActionMap().put("navigateNextTab", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                int count = tabbedPane.getTabCount();
+                if (count > 0) {
+                    int next = (tabbedPane.getSelectedIndex() + 1) % count;
+                    tabbedPane.setSelectedIndex(next);
+                }
+            }
+        });
+
+        tabbedPane.getActionMap().put("navigatePreviousTab", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                int count = tabbedPane.getTabCount();
+                if (count > 0) {
+                    int prev = (tabbedPane.getSelectedIndex() - 1 + count) % count;
+                    tabbedPane.setSelectedIndex(prev);
+                }
+            }
+        });
     }
     
     private void updateRecentDocuments() {
@@ -879,9 +936,10 @@ public class JEdit implements WindowListener, KeyListener {
 
     @Override
     public void keyPressed(KeyEvent e) {
-        if (e.getKeyCode() == KeyEvent.VK_CAPS_LOCK) {
+        int keyCode = e.getKeyCode();
+        if (keyCode == KeyEvent.VK_CAPS_LOCK) {
             updateCapsLock();
-        } else if (e.getKeyCode() == KeyEvent.VK_INSERT && !insertPressed) {
+        } else if (keyCode == KeyEvent.VK_INSERT && !insertPressed) {
             insertPressed = true;
             insertMode = !insertMode;
             updateInsertMode();
@@ -890,7 +948,8 @@ public class JEdit implements WindowListener, KeyListener {
 
     @Override
     public void keyReleased(KeyEvent e) {
-        if (e.getKeyCode() == KeyEvent.VK_INSERT) {
+        int keyCode = e.getKeyCode();
+        if (keyCode == KeyEvent.VK_INSERT) {
             insertPressed = false;
         }
     }
