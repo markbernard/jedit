@@ -30,6 +30,7 @@ import javax.swing.JFrame;
 
 import org.simpleframework.xml.Element;
 import org.simpleframework.xml.ElementList;
+import org.simpleframework.xml.Path;
 import org.simpleframework.xml.Root;
 import org.simpleframework.xml.Serializer;
 import org.simpleframework.xml.core.Persister;
@@ -79,7 +80,8 @@ public class ApplicationPreferences {
     @Element(required = false)
     private int currentFontSize;
     private Font currentFont;
-    @ElementList(name = "recentDocuments", entry = "document", required = false)
+    @Path("recentDocuments")
+    @ElementList(name = "recentDocuments", entry = "document", required = false, inline = true)
     private List<String> recentDocuments = new ArrayList<>();
     @Element(required = false)
     private int themeDialogX;
@@ -107,6 +109,12 @@ public class ApplicationPreferences {
     private int configurationDialogX;
     @Element(required = false)
     private int configurationDialogY;
+    @Element(required = false)
+    private boolean useRegex;
+    @Element(required = false)
+    private boolean matchCase;
+    @Element(required = false)
+    private boolean findDirectionDown;
     
     /**
      * @return The one instance
@@ -173,6 +181,9 @@ public class ApplicationPreferences {
         enableLineNumbers = true;
         configurationDialogX = 0;
         configurationDialogY = 0;
+        useRegex = false;
+        matchCase = false;
+        findDirectionDown = true;
     }
     
     private void copy(ApplicationPreferences copyFrom) {
@@ -203,6 +214,9 @@ public class ApplicationPreferences {
         enableLineNumbers = copyFrom.enableLineNumbers;
         configurationDialogX = copyFrom.configurationDialogX;
         configurationDialogY = copyFrom.configurationDialogY;
+        useRegex = copyFrom.useRegex;
+        matchCase = copyFrom.matchCase;
+        findDirectionDown = copyFrom.findDirectionDown;
     }
     
     /**
@@ -573,4 +587,45 @@ public class ApplicationPreferences {
         this.configurationDialogY = configurationDialogY;
     }
 
+    /**
+     * @return the useRegex
+     */
+    public boolean isUseRegex() {
+        return useRegex;
+    }
+
+    /**
+     * @param useRegex the useRegex to set
+     */
+    public void setUseRegex(boolean useRegex) {
+        this.useRegex = useRegex;
+    }
+
+    /**
+     * @return the matchCase
+     */
+    public boolean isMatchCase() {
+        return matchCase;
+    }
+
+    /**
+     * @param matchCase the matchCase to set
+     */
+    public void setMatchCase(boolean matchCase) {
+        this.matchCase = matchCase;
+    }
+
+    /**
+     * @return the findDirectionDown
+     */
+    public boolean isFindDirectionDown() {
+        return findDirectionDown;
+    }
+
+    /**
+     * @param findDirectionDown the findDirectionDown to set
+     */
+    public void setFindDirectionDown(boolean findDirectionDown) {
+        this.findDirectionDown = findDirectionDown;
+    }
 }

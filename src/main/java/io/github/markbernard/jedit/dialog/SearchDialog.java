@@ -38,6 +38,7 @@ import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
+import io.github.markbernard.jedit.ApplicationPreferences;
 import io.github.markbernard.jedit.JEdit;
 import io.github.markbernard.jedit.action.DialogAction;
 import io.github.markbernard.jedit.action.EditAction;
@@ -48,8 +49,10 @@ import io.github.markbernard.jedit.action.EditAction;
 public class SearchDialog extends BasicDialog implements DocumentListener {
     private static final long serialVersionUID = 7765170324238442423L;
 
+    private final ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     private final JTextField findField;
     private JTextField replaceField;
+    private final JCheckBox useRegex;
     private final JCheckBox matchCase;
     private JRadioButton upRadio;
     private JRadioButton downRadio;
@@ -98,29 +101,42 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
             replaceLabel.setDisplayedMnemonic(KeyEvent.VK_P);
         }
 
+        JPanel westPanel = new JPanel(new BorderLayout());
+        inputPanel.add(westPanel, BorderLayout.WEST);
         if (!replace) {
             JPanel radioButtonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-            inputPanel.add(radioButtonPanel, BorderLayout.EAST);
+            westPanel.add(radioButtonPanel, BorderLayout.NORTH);
             upRadio = new JRadioButton("Up");
             addEscapeToActionMap(upRadio);
             radioButtonPanel.add(upRadio);
             upRadio.setMnemonic(KeyEvent.VK_U);
+            upRadio.setSelected(!applicationPreferences.isFindDirectionDown());
+            upRadio.addActionListener((ActionEvent e) -> applicationPreferences.setFindDirectionDown(!upRadio.isSelected()));
             downRadio = new JRadioButton("Down");
             addEscapeToActionMap(downRadio);
             radioButtonPanel.add(downRadio);
             downRadio.setMnemonic(KeyEvent.VK_D);
-            downRadio.setSelected(true);
+            downRadio.setSelected(applicationPreferences.isFindDirectionDown());
+            downRadio.addActionListener((ActionEvent e) -> applicationPreferences.setFindDirectionDown(downRadio.isSelected()));
             radioButtonPanel.setBorder(BorderFactory.createTitledBorder("Direction"));
             ButtonGroup buttonGroup = new ButtonGroup();
             buttonGroup.add(upRadio);
             buttonGroup.add(downRadio);
         }
         
+        useRegex = new JCheckBox("Use Regular Expressions");
+        westPanel.add(useRegex, BorderLayout.CENTER);
+        addEscapeToActionMap(useRegex);
+        useRegex.setSelected(applicationPreferences.isUseRegex());
+        useRegex.addActionListener((ActionEvent e) -> applicationPreferences.setUseRegex(useRegex.isSelected()));
+        
         JPanel checkBoxPanel = new JPanel(new BorderLayout());
-        inputPanel.add(checkBoxPanel, BorderLayout.WEST);
+        westPanel.add(checkBoxPanel, BorderLayout.SOUTH);
         matchCase = new JCheckBox(new DialogAction.MatchCaseAction());
         addEscapeToActionMap(matchCase);
         checkBoxPanel.add(matchCase, BorderLayout.SOUTH);
+        matchCase.setSelected(applicationPreferences.isMatchCase());
+        matchCase.addActionListener((ActionEvent e) -> applicationPreferences.setMatchCase(matchCase.isSelected()));
 
         JPanel eastPanel = new JPanel(new BorderLayout());
         mainPanel.add(eastPanel, BorderLayout.EAST);
@@ -217,6 +233,13 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
         } else {
             return downRadio.isSelected();
         }
+    }
+    
+    /**
+     * @return the matchCase
+     */
+    public boolean isUseRegex() {
+        return useRegex.isSelected();
     }
     
     /**

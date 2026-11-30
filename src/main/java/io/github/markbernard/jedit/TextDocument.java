@@ -28,6 +28,8 @@ import java.awt.Toolkit;
 import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.UnsupportedFlavorException;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
@@ -47,10 +49,17 @@ import java.io.Writer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.attribute.FileTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
+import java.util.regex.MatchResult;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.Map.Entry;
 
 import javax.print.attribute.PrintRequestAttributeSet;
@@ -93,7 +102,7 @@ import io.github.markbernard.jedit.theme.ThemeManager;
 /**
  * @author Mark Bernard
  */
-public class TextDocument extends JPanel implements DocumentListener, KeyListener {
+public class TextDocument extends JPanel implements DocumentListener, KeyListener, FocusListener {
     private static final long serialVersionUID = -6937922244390572212L;
     private static final Logger LOGGER = LoggerFactory.getLogger(TextDocument.class);
     private static final String[] NEW_LINE_CHAR = {"\n", "\r\n"};
@@ -112,6 +121,12 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private boolean readOnly;
     private RUndoManager undoManager;
     private transient Charset charset;
+    private boolean checkForFileChanges;
+    private FileTime fileTime;
+    private long fileLength;
+    private boolean alive;
+    private final Object threadLock = new Object();
+    private Thread watchDog;
 
     private final transient ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     
@@ -120,6 +135,8 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * @param documentNumber Number to place beside new in the new file name.
      */
     public TextDocument(JEdit jNotepad, int documentNumber) {
+        checkForFileChanges = false;
+        alive = true;
         this.jEdit = jNotepad;
         newFileName = "new " + documentNumber;
         fileName = newFileName;
@@ -133,6 +150,8 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * @param file Full path to the file
      */
     public TextDocument(JEdit jNotepad, File file) {
+        checkForFileChanges = false;
+        alive = true;
         this.jEdit = jNotepad;
         parseFileName(file.getAbsolutePath().replace("\\", "/"));
         createGui();
@@ -165,6 +184,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         textScrollPane.getGutter().setBookmarkingEnabled(true);
         textScrollPane.setIconRowHeaderEnabled(true);
         disableCtrlTab(syntaxTextArea);
+        syntaxTextArea.addFocusListener(this);
     }
 
     private void disableCtrlTab(JComponent component) {
@@ -247,9 +267,10 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     /**
      * @param findTerm
      * @param matchCase
+     * @param useRegex 
      * @param findDownDirection
      */
-    public void findNext(String findTerm, boolean matchCase, boolean findDownDirection) {
+    public void findNext(String findTerm, boolean matchCase, boolean useRegex, boolean findDownDirection) {
         String localFindTerm = findTerm;
         if (!matchCase) {
             localFindTerm = localFindTerm.toLowerCase();
@@ -260,10 +281,19 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             if (!matchCase) {
                 text = text.toLowerCase();
             }
-            int index = text.indexOf(localFindTerm, findStart);
-            if (index > -1) {
-                syntaxTextArea.setSelectionStart(index);
-                syntaxTextArea.setSelectionEnd(index + findTerm.length());
+            if (useRegex) {
+                Pattern p = Pattern.compile(localFindTerm);
+                Matcher m = p.matcher(text.substring(findStart));
+                if (m.find()) {
+                    syntaxTextArea.setSelectionStart(m.start() + findStart);
+                    syntaxTextArea.setSelectionEnd(m.end() + findStart);
+                }
+            } else {
+                int index = text.indexOf(localFindTerm, findStart);
+                if (index > -1) {
+                    syntaxTextArea.setSelectionStart(index);
+                    syntaxTextArea.setSelectionEnd(index + findTerm.length());
+                }
             }
         } else {
             int findStart = syntaxTextArea.getSelectionStart();
@@ -271,24 +301,53 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             if (!matchCase) {
                 text = text.toLowerCase();
             }
-            int index = text.lastIndexOf(localFindTerm);
-            if (index > -1) {
-                syntaxTextArea.setSelectionStart(index);
-                syntaxTextArea.setSelectionEnd(index + findTerm.length());
+            if (useRegex) {
+                Pattern p = Pattern.compile(localFindTerm);
+                Matcher m = p.matcher(text);
+                List<MatchResult> matches = m.results().toList();
+                int count = matches.size();
+                if (count > 0) {
+                    syntaxTextArea.setSelectionStart(matches.get(count - 1).start());
+                    syntaxTextArea.setSelectionEnd(matches.get(count - 1).end());
+                }
+            } else {
+                int index = text.lastIndexOf(localFindTerm);
+                if (index > -1) {
+                    syntaxTextArea.setSelectionStart(index);
+                    syntaxTextArea.setSelectionEnd(index + findTerm.length());
+                }
             }
         }
     }
-
+    
     /**
      * @param findTerm
      * @param replaceTerm
      * @param matchCase
+     * @param useRegex 
      */
-    public void performReplace(String findTerm, String replaceTerm, boolean matchCase) {
+    public void performReplace(String findTerm, String replaceTerm, boolean matchCase, boolean useRegex) {
         if (findTerm != null && replaceTerm != null && !findTerm.isEmpty() && 
                 syntaxTextArea.getSelectionStart() != syntaxTextArea.getSelectionEnd()) {
             String selectedText = syntaxTextArea.getSelectedText();
-            if ((matchCase && findTerm.equals(selectedText)) || 
+            if (useRegex) {
+                Pattern p = Pattern.compile(findTerm);
+                Matcher m = p.matcher(selectedText);
+                if (m.find()) {
+                    String localReplaceTerm = replaceTerm;
+                    p = Pattern.compile("\\$(\\d+)");
+                    Matcher groupMatcher = p.matcher(localReplaceTerm);
+                    while (groupMatcher.find()) {
+                        int groupNumber = Integer.parseInt(groupMatcher.group(1));
+                        if (groupNumber <= m.groupCount()) {
+                            localReplaceTerm = localReplaceTerm.replace(m.group(groupNumber), groupMatcher.group(1));
+                        }
+                    }
+                    syntaxTextArea.replaceSelection(localReplaceTerm);
+                    syntaxTextArea.setSelectionStart(syntaxTextArea.getSelectionEnd());
+                    jEdit.findNext();
+                }
+            } else if ((matchCase && findTerm.equals(selectedText)) || 
                     (!matchCase && findTerm.equalsIgnoreCase(selectedText))) {
                 syntaxTextArea.replaceSelection(replaceTerm);
                 syntaxTextArea.setSelectionStart(syntaxTextArea.getSelectionEnd());
@@ -301,15 +360,34 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * @param findTerm
      * @param replaceTerm
      * @param matchCase
+     * @param useRegex 
      */
-    public void replaceAll(String findTerm, String replaceTerm, boolean matchCase) {
-        if (findTerm != null && replaceTerm != null && !findTerm.isEmpty()) {
+    public void replaceAll(String findTerm, String replaceTerm, boolean matchCase, boolean useRegex) {
+        if (useRegex) {
+            String text = syntaxTextArea.getText();
+            Pattern p = Pattern.compile(findTerm);
+            List<MatchResult> matchResultList = p.matcher(text).results().toList();
+            for (int i = 0;i < matchResultList.size();i++) {
+                MatchResult m = matchResultList.get(i);
+                String localReplaceTerm = replaceTerm;
+                p = Pattern.compile("\\$(\\d+)");
+                Matcher groupMatcher = p.matcher(localReplaceTerm);
+                while (groupMatcher.find()) {
+                    int groupNumber = Integer.parseInt(groupMatcher.group(1));
+                    if (groupNumber <= m.groupCount()) {
+                        localReplaceTerm = localReplaceTerm.replace(m.group(groupNumber), groupMatcher.group(1));
+                    }
+                }
+                text = text.replace(m.group(), localReplaceTerm);
+            }
+            syntaxTextArea.setText(text);
+        } else if (findTerm != null && replaceTerm != null && !findTerm.isEmpty()) {
             syntaxTextArea.setCaretPosition(0);
-            findNext(findTerm, matchCase, true);
+            findNext(findTerm, matchCase, useRegex, true);
             while (findTerm.equals(syntaxTextArea.getSelectedText())) {
                 syntaxTextArea.replaceSelection(replaceTerm);
                 syntaxTextArea.setSelectionStart(syntaxTextArea.getSelectionEnd());
-                findNext(findTerm, matchCase, true);
+                findNext(findTerm, matchCase, useRegex, true);
             }
         }
     }
@@ -526,6 +604,10 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             setDirty(false);
             readOnly = !path.canWrite() && !Files.isWritable(path.toPath());
             updateStatusBar(syntaxTextArea.getCaretPosition());
+            fileLength = path.length();
+            fileTime = Files.getLastModifiedTime(path.toPath());
+            checkForFileChanges = true;
+            watchDog();
         } catch (FileNotFoundException e) {
             JOptionPane.showMessageDialog(this, "Unable to find the file: " + path, "Error loading file", JOptionPane.ERROR_MESSAGE);
         } catch (IOException e) {
@@ -572,6 +654,47 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         }
         in.close();
         syntaxTextArea.setText(content.toString());
+    }
+    
+    private void watchDog() {
+        synchronized (threadLock) {
+            if (watchDog == null) {
+                watchDog = new Thread(() -> {
+                    while (alive) {
+                        try {
+                            Thread.sleep(5000);
+                            if (checkForFileChanges) {
+                                startMonitor();
+                            }
+                        } catch (InterruptedException e) {
+                            /** cannot do anything about interruption*/
+                        }
+                    }
+                }, "Watchdog: " + fileName);
+                watchDog.start();
+            }
+        }
+    }
+    
+    private void startMonitor() {
+        File file = new File(filePath + ApplicationPreferences.FILE_PATH_SEPARATOR + fileName);
+        try {
+            if (fileLength != file.length() || fileTime.toInstant().isAfter(Files.getLastModifiedTime(file.toPath()).toInstant())) {
+                if (JOptionPane.showConfirmDialog(syntaxTextArea, 
+                        "The file on disk has changed.\nClick yes to reload the contents from disk and lose any current changes.\nClick no to do nothing.", 
+                        "File Changed", 
+                        JOptionPane.YES_NO_OPTION, 
+                        JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION) {
+                    loadFile(new File(filePath + ApplicationPreferences.FILE_PATH_SEPARATOR + fileName));
+                } else {
+                    dirty = true;
+                    fileLength = file.length();
+                    fileTime = Files.getLastModifiedTime(file.toPath());
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.error("Could no get file time for " + fileName, e);
+        }
     }
 
     private void removeKeyStrokes(RSyntaxTextArea textArea) {
@@ -671,6 +794,10 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                 }
                 out.write(syntaxTextArea.getText());
                 setDirty(false);
+                File file = new File(path);
+                checkForFileChanges = true;
+                fileLength = file.length();
+                fileTime = Files.getLastModifiedTime(file.toPath());
             } catch (FileNotFoundException e) {
                 String errorMessage = "Unable to create the file: " + path + "\n" + e.getMessage();
                 if (readOnly) {
@@ -701,6 +828,9 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             saveCompleted = true;
         } else if (status.equals(DirtyStatus.CANCEL_ACTION)) {
             saveCompleted = false;
+        }
+        if (saveCompleted) {
+            alive = false;
         }
         
         return saveCompleted;
@@ -804,56 +934,6 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         syntaxTextArea.setTextMode(insertMode ? TextMode.INSERT : TextMode.OVERWRITE);
     }
     
-    @Override
-    public void keyPressed(KeyEvent e) {
-        if (e.getKeyCode() == KeyEvent.VK_DOWN && Toolkit.getDefaultToolkit().getLockingKeyState(KeyEvent.VK_SCROLL_LOCK)) {
-            JScrollBar bar = textScrollPane.getVerticalScrollBar();
-            int unitIncrement = syntaxTextArea.getFontMetrics(syntaxTextArea.getFont()).getHeight();
-            int maximum = bar.getMaximum();
-            int value = bar.getValue();
-            value += unitIncrement;
-            if (value > maximum) {
-                value = maximum;
-            }
-            bar.setValue(value);
-        } else if (e.getKeyCode() == KeyEvent.VK_UP && Toolkit.getDefaultToolkit().getLockingKeyState(KeyEvent.VK_SCROLL_LOCK)) {
-            JScrollBar bar = textScrollPane.getVerticalScrollBar();
-            int unitIncrement = syntaxTextArea.getFontMetrics(syntaxTextArea.getFont()).getHeight();
-            int minimum = bar.getMinimum();
-            int value = bar.getValue();
-            value -= unitIncrement;
-            if (value < minimum) {
-                value = minimum;
-            }
-            bar.setValue(value);
-        }
-    }
-
-    @Override
-    public void keyReleased(KeyEvent e) {
-        /** not used */
-    }
-
-    @Override
-    public void keyTyped(KeyEvent e) {
-        /** not used */
-    }
-
-    @Override
-    public void changedUpdate(DocumentEvent e) {
-        documentUpdated();
-    }
-
-    @Override
-    public void insertUpdate(DocumentEvent e) {
-        documentUpdated();
-    }
-
-    @Override
-    public void removeUpdate(DocumentEvent e) {
-        documentUpdated();
-    }
-    
     private void documentUpdated() {
         if (!isDirty()) {
             setDirty(true);
@@ -913,6 +993,67 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      */
     public boolean isReadOnly() {
         return readOnly;
+    }
+
+    @Override
+    public void keyPressed(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.VK_DOWN && Toolkit.getDefaultToolkit().getLockingKeyState(KeyEvent.VK_SCROLL_LOCK)) {
+            JScrollBar bar = textScrollPane.getVerticalScrollBar();
+            int unitIncrement = syntaxTextArea.getFontMetrics(syntaxTextArea.getFont()).getHeight();
+            int maximum = bar.getMaximum();
+            int value = bar.getValue();
+            value += unitIncrement;
+            if (value > maximum) {
+                value = maximum;
+            }
+            bar.setValue(value);
+        } else if (e.getKeyCode() == KeyEvent.VK_UP && Toolkit.getDefaultToolkit().getLockingKeyState(KeyEvent.VK_SCROLL_LOCK)) {
+            JScrollBar bar = textScrollPane.getVerticalScrollBar();
+            int unitIncrement = syntaxTextArea.getFontMetrics(syntaxTextArea.getFont()).getHeight();
+            int minimum = bar.getMinimum();
+            int value = bar.getValue();
+            value -= unitIncrement;
+            if (value < minimum) {
+                value = minimum;
+            }
+            bar.setValue(value);
+        }
+    }
+
+    @Override
+    public void changedUpdate(DocumentEvent e) {
+        documentUpdated();
+    }
+
+    @Override
+    public void insertUpdate(DocumentEvent e) {
+        documentUpdated();
+    }
+
+    @Override
+    public void removeUpdate(DocumentEvent e) {
+        documentUpdated();
+    }
+    
+    @Override
+    public void keyReleased(KeyEvent e) {
+        /** not used */
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {
+        /** not used */
+    }
+
+    @Override
+    public void focusGained(FocusEvent e) {
+        checkForFileChanges = true;
+        watchDog();
+    }
+
+    @Override
+    public void focusLost(FocusEvent e) {
+        checkForFileChanges = false;        
     }
 
     enum DirtyStatus {

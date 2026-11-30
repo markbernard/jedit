@@ -11,7 +11,7 @@
                 </then>
                 <else>
                     <!-- Default to Linux / Unix path -->
-                    <property name="LOG_DIR" value="/var/log/jedit" />
+                    <property name="LOG_DIR" value="~/.local/state/jedit" />
                 </else>
             </if>
         </else>

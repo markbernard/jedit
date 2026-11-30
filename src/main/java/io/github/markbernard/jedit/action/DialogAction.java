@@ -42,6 +42,27 @@ public class DialogAction {
     /**
      * @author Mark Bernard
      */
+    public static class UseRegexAction extends AbstractAction {
+        private static final long serialVersionUID = 4675522254419238324L;
+
+        /**
+         * 
+         */
+        public UseRegexAction() {
+            putValue(MNEMONIC_KEY, KeyEvent.VK_U);
+            putValue(NAME, Translations.getString("DialogAction.UseRegexAction.constuctor.useregex"));
+        }
+        
+        @Override
+        public void actionPerformed(ActionEvent arg0) {
+            /** provides menu controls but needs no action */
+        }
+        
+    }
+
+    /**
+     * @author Mark Bernard
+     */
     public static class MatchCaseAction extends AbstractAction {
         private static final long serialVersionUID = 4675522254419238324L;
 
@@ -85,9 +106,10 @@ public class DialogAction {
             new Thread(() -> {
                 jEdit.setFindTerm(searchDialog.getFindTerm());
                 jEdit.setReplaceTerm(searchDialog.getReplaceTerm());
+                jEdit.setUseRegex(searchDialog.isUseRegex());
                 jEdit.setMatchCase(searchDialog.isMatchCase());
                 jEdit.performReplace();
-            }, Translations.getString("DialogAction.ReplaceAction.actionPerformed.replacedialog")).start();
+            }, "Replace").start();
         }
     }
 
@@ -116,6 +138,7 @@ public class DialogAction {
             new Thread(() -> {
                 jEdit.setFindTerm(searchDialog.getFindTerm());
                 jEdit.setReplaceTerm(searchDialog.getReplaceTerm());
+                jEdit.setUseRegex(searchDialog.isUseRegex());
                 jEdit.setMatchCase(searchDialog.isMatchCase());
                 jEdit.replaceAll();
             }, Translations.getString("DialogAction.ReplaceAllAction.replaceall")).start();

@@ -111,10 +111,12 @@ public class JEdit implements WindowListener, KeyListener {
     private String findTerm;
     private String replaceTerm;
     private boolean findDownDirection;
+    private boolean useRegex;
     private boolean matchCase;
     private boolean insertMode = true;
     private int newDocumentCounter;
     private PrintRequestAttributeSet printRequestAttributeSet;
+    private boolean closeTabKeyPressed;
     
     private final ApplicationPreferences applicationPreferences;
     
@@ -124,6 +126,7 @@ public class JEdit implements WindowListener, KeyListener {
      */
     public JEdit(JFrame parent, String[] args) {
         this.parent = parent;
+        closeTabKeyPressed = false;
         parent.addWindowListener(this);
         parent.setIconImage(new IconGenerator("/icons/jedit.png").loadImage());
         applicationPreferences = ApplicationPreferences.getInstance();
@@ -168,6 +171,7 @@ public class JEdit implements WindowListener, KeyListener {
     private void createToolBar() {
         JToolBar toolbar = new JToolBar();
         editorPanel.add(toolbar, BorderLayout.NORTH);
+        toolbar.setFloatable(false);
         toolbar.add(new FileAction.NewAction(this));
         toolbar.add(new FileAction.OpenAction(this));
         toolbar.add(new FileAction.SaveAction(this));
@@ -504,6 +508,13 @@ public class JEdit implements WindowListener, KeyListener {
     }
 
     /**
+     * @param useRegex the useRegex to set
+     */
+    public void setUseRegex(boolean useRegex) {
+        this.useRegex = useRegex;
+    }
+
+    /**
      * @param matchCase the matchCase to set
      */
     public void setMatchCase(boolean matchCase) {
@@ -589,7 +600,7 @@ public class JEdit implements WindowListener, KeyListener {
      */
     public void findNext() {
         if (findTerm != null && !findTerm.isEmpty()) {
-            currentDocument.findNext(findTerm, matchCase, findDownDirection);
+            currentDocument.findNext(findTerm, matchCase, useRegex, findDownDirection);
         } else {
             find();
         }
@@ -610,14 +621,14 @@ public class JEdit implements WindowListener, KeyListener {
      * 
      */
     public void performReplace() {
-        SwingUtilities.invokeLater(() -> currentDocument.performReplace(findTerm, replaceTerm, matchCase) );
+        SwingUtilities.invokeLater(() -> currentDocument.performReplace(findTerm, replaceTerm, matchCase, useRegex) );
     }
     
     /**
      * 
      */
     public void replaceAll() {
-        SwingUtilities.invokeLater(() -> currentDocument.replaceAll(findTerm, replaceTerm, matchCase) );
+        SwingUtilities.invokeLater(() -> currentDocument.replaceAll(findTerm, replaceTerm, matchCase, useRegex) );
     }
     
     /**
@@ -943,6 +954,18 @@ public class JEdit implements WindowListener, KeyListener {
             insertPressed = true;
             insertMode = !insertMode;
             updateInsertMode();
+        } else if (keyCode == KeyEvent.VK_W && e.getModifiersEx() == InputEvent.CTRL_DOWN_MASK && !closeTabKeyPressed) {
+            closeTabKeyPressed = true;
+            boolean lastTab = tabbedPane.getTabCount() == 1;
+            if (currentDocument.requestClose(lastTab)) {
+                int index = tabbedPane.indexOfComponent(currentDocument);
+                if (index > -1) {
+                    tabbedPane.remove(index);
+                    if (lastTab) {
+                        newDocument();
+                    }
+                }
+            }
         }
     }
 
@@ -951,6 +974,8 @@ public class JEdit implements WindowListener, KeyListener {
         int keyCode = e.getKeyCode();
         if (keyCode == KeyEvent.VK_INSERT) {
             insertPressed = false;
+        } else if (keyCode == KeyEvent.VK_W && closeTabKeyPressed) {
+            closeTabKeyPressed = false;
         }
     }
 
