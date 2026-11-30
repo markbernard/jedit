@@ -54,6 +54,7 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
     private JTextField replaceField;
     private final JCheckBox useRegex;
     private final JCheckBox matchCase;
+    private final JCheckBox wholeWord;
     private JRadioButton upRadio;
     private JRadioButton downRadio;
     private final JButton findNextButton;
@@ -124,20 +125,26 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
             buttonGroup.add(downRadio);
         }
         
-        useRegex = new JCheckBox("Use Regular Expressions");
-        westPanel.add(useRegex, BorderLayout.CENTER);
+        JPanel checkBoxPanel = new JPanel(new GridLayout(0, 1));
+        westPanel.add(checkBoxPanel, BorderLayout.SOUTH);
+        useRegex = new JCheckBox(new DialogAction.UseRegexAction());
+        checkBoxPanel.add(useRegex);
         addEscapeToActionMap(useRegex);
         useRegex.setSelected(applicationPreferences.isUseRegex());
         useRegex.addActionListener((ActionEvent e) -> applicationPreferences.setUseRegex(useRegex.isSelected()));
         
-        JPanel checkBoxPanel = new JPanel(new BorderLayout());
-        westPanel.add(checkBoxPanel, BorderLayout.SOUTH);
         matchCase = new JCheckBox(new DialogAction.MatchCaseAction());
         addEscapeToActionMap(matchCase);
-        checkBoxPanel.add(matchCase, BorderLayout.SOUTH);
+        checkBoxPanel.add(matchCase);
         matchCase.setSelected(applicationPreferences.isMatchCase());
         matchCase.addActionListener((ActionEvent e) -> applicationPreferences.setMatchCase(matchCase.isSelected()));
-
+        
+        wholeWord = new JCheckBox(new DialogAction.WholeWordAction());
+        addEscapeToActionMap(wholeWord);
+        checkBoxPanel.add(wholeWord);
+        wholeWord.setSelected(applicationPreferences.isMatchCase());
+        wholeWord.addActionListener((ActionEvent e) -> applicationPreferences.setWholeWord(wholeWord.isSelected()));
+        
         JPanel eastPanel = new JPanel(new BorderLayout());
         mainPanel.add(eastPanel, BorderLayout.EAST);
         eastPanel.setBorder(BorderFactory.createEmptyBorder(0, 15, 5, 5));
@@ -247,6 +254,13 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
      */
     public boolean isMatchCase() {
         return matchCase.isSelected();
+    }
+
+    /**
+     * @return the wholeWord
+     */
+    public boolean isWholeWord() {
+        return wholeWord.isSelected();
     }
 
     @Override

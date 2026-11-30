@@ -54,12 +54,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ThreadFactory;
-import java.util.regex.MatchResult;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.Map.Entry;
 
 import javax.print.attribute.PrintRequestAttributeSet;
@@ -91,6 +85,8 @@ import org.fife.ui.rsyntaxtextarea.SyntaxConstants;
 import org.fife.ui.rsyntaxtextarea.Theme;
 import org.fife.ui.rtextarea.RTextScrollPane;
 import org.fife.ui.rtextarea.RUndoManager;
+import org.fife.ui.rtextarea.SearchContext;
+import org.fife.ui.rtextarea.SearchEngine;
 import org.fife.ui.rtextarea.TextMode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -268,56 +264,17 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * @param findTerm
      * @param matchCase
      * @param useRegex 
+     * @param wholeWord 
      * @param findDownDirection
      */
-    public void findNext(String findTerm, boolean matchCase, boolean useRegex, boolean findDownDirection) {
-        String localFindTerm = findTerm;
-        if (!matchCase) {
-            localFindTerm = localFindTerm.toLowerCase();
-        }
-        if (findDownDirection) {
-            int findStart = syntaxTextArea.getSelectionEnd();
-            String text = syntaxTextArea.getText();
-            if (!matchCase) {
-                text = text.toLowerCase();
-            }
-            if (useRegex) {
-                Pattern p = Pattern.compile(localFindTerm);
-                Matcher m = p.matcher(text.substring(findStart));
-                if (m.find()) {
-                    syntaxTextArea.setSelectionStart(m.start() + findStart);
-                    syntaxTextArea.setSelectionEnd(m.end() + findStart);
-                }
-            } else {
-                int index = text.indexOf(localFindTerm, findStart);
-                if (index > -1) {
-                    syntaxTextArea.setSelectionStart(index);
-                    syntaxTextArea.setSelectionEnd(index + findTerm.length());
-                }
-            }
-        } else {
-            int findStart = syntaxTextArea.getSelectionStart();
-            String text = syntaxTextArea.getText().substring(0, findStart);
-            if (!matchCase) {
-                text = text.toLowerCase();
-            }
-            if (useRegex) {
-                Pattern p = Pattern.compile(localFindTerm);
-                Matcher m = p.matcher(text);
-                List<MatchResult> matches = m.results().toList();
-                int count = matches.size();
-                if (count > 0) {
-                    syntaxTextArea.setSelectionStart(matches.get(count - 1).start());
-                    syntaxTextArea.setSelectionEnd(matches.get(count - 1).end());
-                }
-            } else {
-                int index = text.lastIndexOf(localFindTerm);
-                if (index > -1) {
-                    syntaxTextArea.setSelectionStart(index);
-                    syntaxTextArea.setSelectionEnd(index + findTerm.length());
-                }
-            }
-        }
+    public void findNext(String findTerm, boolean matchCase, boolean useRegex, boolean wholeWord, boolean findDownDirection) {
+        SearchContext searchContext = new SearchContext();
+        searchContext.setMatchCase(matchCase);
+        searchContext.setSearchFor(findTerm);
+        searchContext.setRegularExpression(useRegex);
+        searchContext.setSearchForward(findDownDirection);
+        searchContext.setWholeWord(wholeWord);
+        SearchEngine.find(syntaxTextArea, searchContext);
     }
     
     /**
@@ -325,35 +282,17 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * @param replaceTerm
      * @param matchCase
      * @param useRegex 
+     * @param wholeWord 
      */
-    public void performReplace(String findTerm, String replaceTerm, boolean matchCase, boolean useRegex) {
-        if (findTerm != null && replaceTerm != null && !findTerm.isEmpty() && 
-                syntaxTextArea.getSelectionStart() != syntaxTextArea.getSelectionEnd()) {
-            String selectedText = syntaxTextArea.getSelectedText();
-            if (useRegex) {
-                Pattern p = Pattern.compile(findTerm);
-                Matcher m = p.matcher(selectedText);
-                if (m.find()) {
-                    String localReplaceTerm = replaceTerm;
-                    p = Pattern.compile("\\$(\\d+)");
-                    Matcher groupMatcher = p.matcher(localReplaceTerm);
-                    while (groupMatcher.find()) {
-                        int groupNumber = Integer.parseInt(groupMatcher.group(1));
-                        if (groupNumber <= m.groupCount()) {
-                            localReplaceTerm = localReplaceTerm.replace(m.group(groupNumber), groupMatcher.group(1));
-                        }
-                    }
-                    syntaxTextArea.replaceSelection(localReplaceTerm);
-                    syntaxTextArea.setSelectionStart(syntaxTextArea.getSelectionEnd());
-                    jEdit.findNext();
-                }
-            } else if ((matchCase && findTerm.equals(selectedText)) || 
-                    (!matchCase && findTerm.equalsIgnoreCase(selectedText))) {
-                syntaxTextArea.replaceSelection(replaceTerm);
-                syntaxTextArea.setSelectionStart(syntaxTextArea.getSelectionEnd());
-                jEdit.findNext();
-            }
-        }
+    public void performReplace(String findTerm, String replaceTerm, boolean matchCase, boolean useRegex, boolean wholeWord) {
+        SearchContext searchContext = new SearchContext();
+        searchContext.setMatchCase(matchCase);
+        searchContext.setSearchFor(findTerm);
+        searchContext.setRegularExpression(useRegex);
+        searchContext.setSearchForward(true);
+        searchContext.setWholeWord(wholeWord);
+        searchContext.setReplaceWith(replaceTerm);
+        SearchEngine.replace(syntaxTextArea, searchContext);
     }
 
     /**
@@ -361,35 +300,17 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * @param replaceTerm
      * @param matchCase
      * @param useRegex 
+     * @param wholeWord 
      */
-    public void replaceAll(String findTerm, String replaceTerm, boolean matchCase, boolean useRegex) {
-        if (useRegex) {
-            String text = syntaxTextArea.getText();
-            Pattern p = Pattern.compile(findTerm);
-            List<MatchResult> matchResultList = p.matcher(text).results().toList();
-            for (int i = 0;i < matchResultList.size();i++) {
-                MatchResult m = matchResultList.get(i);
-                String localReplaceTerm = replaceTerm;
-                p = Pattern.compile("\\$(\\d+)");
-                Matcher groupMatcher = p.matcher(localReplaceTerm);
-                while (groupMatcher.find()) {
-                    int groupNumber = Integer.parseInt(groupMatcher.group(1));
-                    if (groupNumber <= m.groupCount()) {
-                        localReplaceTerm = localReplaceTerm.replace(m.group(groupNumber), groupMatcher.group(1));
-                    }
-                }
-                text = text.replace(m.group(), localReplaceTerm);
-            }
-            syntaxTextArea.setText(text);
-        } else if (findTerm != null && replaceTerm != null && !findTerm.isEmpty()) {
-            syntaxTextArea.setCaretPosition(0);
-            findNext(findTerm, matchCase, useRegex, true);
-            while (findTerm.equals(syntaxTextArea.getSelectedText())) {
-                syntaxTextArea.replaceSelection(replaceTerm);
-                syntaxTextArea.setSelectionStart(syntaxTextArea.getSelectionEnd());
-                findNext(findTerm, matchCase, useRegex, true);
-            }
-        }
+    public void replaceAll(String findTerm, String replaceTerm, boolean matchCase, boolean useRegex, boolean wholeWord) {
+        SearchContext searchContext = new SearchContext();
+        searchContext.setMatchCase(matchCase);
+        searchContext.setSearchFor(findTerm);
+        searchContext.setRegularExpression(useRegex);
+        searchContext.setSearchForward(true);
+        searchContext.setWholeWord(wholeWord);
+        searchContext.setReplaceWith(replaceTerm);
+        SearchEngine.replaceAll(syntaxTextArea, searchContext);
     }
 
     /**

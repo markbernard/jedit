@@ -114,6 +114,8 @@ public class ApplicationPreferences {
     @Element(required = false)
     private boolean matchCase;
     @Element(required = false)
+    private boolean wholeWord;
+    @Element(required = false)
     private boolean findDirectionDown;
     
     /**
@@ -183,6 +185,7 @@ public class ApplicationPreferences {
         configurationDialogY = 0;
         useRegex = false;
         matchCase = false;
+        wholeWord = false;
         findDirectionDown = true;
     }
     
@@ -216,6 +219,7 @@ public class ApplicationPreferences {
         configurationDialogY = copyFrom.configurationDialogY;
         useRegex = copyFrom.useRegex;
         matchCase = copyFrom.matchCase;
+        wholeWord = copyFrom.wholeWord;
         findDirectionDown = copyFrom.findDirectionDown;
     }
     
@@ -613,6 +617,20 @@ public class ApplicationPreferences {
      */
     public void setMatchCase(boolean matchCase) {
         this.matchCase = matchCase;
+    }
+
+    /**
+     * @return the wholeWord
+     */
+    public boolean isWholeWord() {
+        return wholeWord;
+    }
+
+    /**
+     * @param wholeWord the wholeWord to set
+     */
+    public void setWholeWord(boolean wholeWord) {
+        this.wholeWord = wholeWord;
     }
 
     /**

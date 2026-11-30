@@ -113,6 +113,7 @@ public class JEdit implements WindowListener, KeyListener {
     private boolean findDownDirection;
     private boolean useRegex;
     private boolean matchCase;
+    private boolean wholeWord;
     private boolean insertMode = true;
     private int newDocumentCounter;
     private PrintRequestAttributeSet printRequestAttributeSet;
@@ -522,6 +523,13 @@ public class JEdit implements WindowListener, KeyListener {
     }
 
     /**
+     * @param wholeWord the wholeWord to set
+     */
+    public void setWholeWord(boolean wholeWord) {
+        this.wholeWord = wholeWord;
+    }
+
+    /**
      * @return the insertMode
      */
     public boolean isInsertMode() {
@@ -600,7 +608,7 @@ public class JEdit implements WindowListener, KeyListener {
      */
     public void findNext() {
         if (findTerm != null && !findTerm.isEmpty()) {
-            currentDocument.findNext(findTerm, matchCase, useRegex, findDownDirection);
+            currentDocument.findNext(findTerm, matchCase, useRegex, wholeWord, findDownDirection);
         } else {
             find();
         }
@@ -621,14 +629,14 @@ public class JEdit implements WindowListener, KeyListener {
      * 
      */
     public void performReplace() {
-        SwingUtilities.invokeLater(() -> currentDocument.performReplace(findTerm, replaceTerm, matchCase, useRegex) );
+        SwingUtilities.invokeLater(() -> currentDocument.performReplace(findTerm, replaceTerm, matchCase, useRegex, wholeWord) );
     }
     
     /**
      * 
      */
     public void replaceAll() {
-        SwingUtilities.invokeLater(() -> currentDocument.replaceAll(findTerm, replaceTerm, matchCase, useRegex) );
+        SwingUtilities.invokeLater(() -> currentDocument.replaceAll(findTerm, replaceTerm, matchCase, useRegex, wholeWord) );
     }
     
     /**

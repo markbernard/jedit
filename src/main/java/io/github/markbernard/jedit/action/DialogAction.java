@@ -85,6 +85,27 @@ public class DialogAction {
     /**
      * @author Mark Bernard
      */
+    public static class WholeWordAction extends AbstractAction {
+        private static final long serialVersionUID = 4675522254419238324L;
+
+        /**
+         * 
+         */
+        public WholeWordAction() {
+            putValue(MNEMONIC_KEY, KeyEvent.VK_W);
+            putValue(NAME, Translations.getString("DialogAction.WholeWordAction.constuctor.wholeword"));
+        }
+        
+        @Override
+        public void actionPerformed(ActionEvent arg0) {
+            /** provides menu controls but needs no action */
+        }
+        
+    }
+
+    /**
+     * @author Mark Bernard
+     */
     public static class ReplaceAction extends AbstractAction {
         private static final long serialVersionUID = 4675522254419238324L;
         private final transient JEdit jEdit;
@@ -108,6 +129,7 @@ public class DialogAction {
                 jEdit.setReplaceTerm(searchDialog.getReplaceTerm());
                 jEdit.setUseRegex(searchDialog.isUseRegex());
                 jEdit.setMatchCase(searchDialog.isMatchCase());
+                jEdit.setWholeWord(searchDialog.isWholeWord());
                 jEdit.performReplace();
             }, "Replace").start();
         }
@@ -140,6 +162,7 @@ public class DialogAction {
                 jEdit.setReplaceTerm(searchDialog.getReplaceTerm());
                 jEdit.setUseRegex(searchDialog.isUseRegex());
                 jEdit.setMatchCase(searchDialog.isMatchCase());
+                jEdit.setWholeWord(searchDialog.isWholeWord());
                 jEdit.replaceAll();
             }, Translations.getString("DialogAction.ReplaceAllAction.replaceall")).start();
         }

@@ -278,6 +278,7 @@ public class EditAction extends AbstractAction {
                         jEdit.setFindDownDirection(searchDialog.isFindDirectionDown());
                         jEdit.setUseRegex(searchDialog.isUseRegex());
                         jEdit.setMatchCase(searchDialog.isMatchCase());
+                        jEdit.setWholeWord(searchDialog.isWholeWord());
                     }
                     SwingUtilities.invokeLater(jEdit::findNext);
             }, "Find Next (Menu)").start();
