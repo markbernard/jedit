@@ -584,7 +584,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                     while (alive) {
                         try {
                             Thread.sleep(5000);
-                            if (checkForFileChanges) {
+                            if (checkForFileChanges && !filePath.isBlank()) {
                                 startMonitor();
                             }
                         } catch (InterruptedException e) {
