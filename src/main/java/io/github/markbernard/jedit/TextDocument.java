@@ -312,6 +312,18 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         searchContext.setReplaceWith(replaceTerm);
         SearchEngine.replaceAll(syntaxTextArea, searchContext);
     }
+    
+    /**
+     * @return the selected text
+     */
+    public String getSelectedText() {
+        String result = syntaxTextArea.getSelectedText();
+        if (result == null) {
+            result = "";
+        }
+        
+        return result;
+    }
 
     /**
      * Place the cursor on the beginning of the line number select by the user.

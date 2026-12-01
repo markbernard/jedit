@@ -66,10 +66,10 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
      * Set up GUI
      * 
      * @param frame 
-     * @param jNotepad 
+     * @param jEdit 
      * @param replace set to true to show replace dialog, false to only show find
      */
-    public SearchDialog(JFrame frame, JEdit jNotepad, boolean replace) {
+    public SearchDialog(JFrame frame, JEdit jEdit, boolean replace) {
         super(frame, (replace ? "Replace" : "Find"), false);
         this.replace = replace;
         setLayout(new BorderLayout());
@@ -90,6 +90,7 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
         findField = new JTextField(21);
         addEscapeToActionMap(findField);
         findInputPanel.add(findField, BorderLayout.CENTER);
+        findField.setText(jEdit.getSelectedText());
         findLabel.setLabelFor(findField);
         findLabel.setDisplayedMnemonic(KeyEvent.VK_N);
         if (replace) {
@@ -150,7 +151,7 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
         eastPanel.setBorder(BorderFactory.createEmptyBorder(0, 15, 5, 5));
         JPanel buttonPanel = new JPanel(new GridLayout(0, 1, 5, 5));
         eastPanel.add(buttonPanel, BorderLayout.NORTH);
-        findNextButton = new JButton(new EditAction.FindNextAction(jNotepad, this));
+        findNextButton = new JButton(new EditAction.FindNextAction(jEdit, this));
         addEscapeToActionMap(findNextButton);
         buttonPanel.add(findNextButton);
         findNextButton.setEnabled(false);
@@ -158,11 +159,11 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
         JRootPane rootPane = getRootPane();
         rootPane.setDefaultButton(findNextButton);
         if (replace) {
-            replaceButton = new JButton(new DialogAction.ReplaceAction(jNotepad, this));
+            replaceButton = new JButton(new DialogAction.ReplaceAction(jEdit, this));
             addEscapeToActionMap(replaceButton);
             buttonPanel.add(replaceButton);
             replaceButton.setEnabled(false);
-            replaceAllButton = new JButton(new DialogAction.ReplaceAllAction(jNotepad, this));
+            replaceAllButton = new JButton(new DialogAction.ReplaceAllAction(jEdit, this));
             addEscapeToActionMap(replaceAllButton);
             buttonPanel.add(replaceAllButton);
             replaceAllButton.setEnabled(false);

@@ -640,6 +640,13 @@ public class JEdit implements WindowListener, KeyListener {
     }
     
     /**
+     * @return the selected text from the active tab
+     */
+    public String getSelectedText() {
+        return currentDocument.getSelectedText();
+    }
+    
+    /**
      * Place the cursor on the beginning of the line number select by the user.
      */
     public void goTo() {

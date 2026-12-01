@@ -71,6 +71,7 @@ public class DocumentFormatType {
         FILE_TYPE_MAP.put("rust", new LanguageInfo(SyntaxConstants.SYNTAX_STYLE_RUST, "Rust", "rust"));
         FILE_TYPE_MAP.put("sas", new LanguageInfo(SyntaxConstants.SYNTAX_STYLE_SAS, "SAS", "sas"));
         FILE_TYPE_MAP.put("scala", new LanguageInfo(SyntaxConstants.SYNTAX_STYLE_SCALA, "Scala", "scala"));
+        FILE_TYPE_MAP.put("sql", new LanguageInfo(SyntaxConstants.SYNTAX_STYLE_SQL, "SQL", "sql"));
         FILE_TYPE_MAP.put("tcl", new LanguageInfo(SyntaxConstants.SYNTAX_STYLE_TCL, "TCL", "tcl"));
         FILE_TYPE_MAP.put("ts", new LanguageInfo(SyntaxConstants.SYNTAX_STYLE_TYPESCRIPT, "Typescript", "ts"));
         FILE_TYPE_MAP.put("sh", new LanguageInfo(SyntaxConstants.SYNTAX_STYLE_UNIX_SHELL, "Shell Script", "sh"));
