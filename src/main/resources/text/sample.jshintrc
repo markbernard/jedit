@@ -1,0 +1,38 @@
+{
+  // ECMAScript Version
+  "esversion": 11,
+
+  // Enforcing Options (Stricter checks)
+  "bitwise": true,
+  "curly": true,
+  "eqeqeq": true,
+  "forin": true,
+  "freeze": true,
+  "latedef": "nofunc",
+  "noarg": true,
+  "nonbsp": true,
+  "nonew": true,
+  "shadow": false,
+  "undef": true,
+  "unused": true,
+  "varstmt": true,
+
+  // Relaxing Options (Suppress specific warnings)
+  "asi": false,
+  "boss": false,
+  "debug": false,
+  "eqnull": true,
+  "evil": false,
+  "expr": false,
+  "sub": false,
+
+  // Environments (Predefined globals)
+  "browser": true,
+  "node": true,
+  "devel": true,
+
+  // Custom Global Variables
+  "globals": {
+    "MY_GLOBAL_VAR": false
+  }
+}

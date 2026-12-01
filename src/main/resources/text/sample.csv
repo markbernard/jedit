@@ -1,0 +1,5 @@
+id,first_name,last_name,email,role,notes
+101,Rachel,Booker,rachel@example.com,Admin,"Manages user onboarding, billing"
+102,Laura,Grey,laura@example.com,Editor,Standard access
+103,Craig,Johnson,craig@example.com,Viewer,"Assigned to ""Project Alpha"""
+104,Mary,Jenkins,mary@example.com,Editor,

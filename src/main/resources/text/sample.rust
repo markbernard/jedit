@@ -1,0 +1,52 @@
+// Define an Enum to represent task status
+#[derive(Debug)]
+enum Status {
+    Pending,
+    Completed,
+}
+
+// Define a Struct to group related data
+struct Task {
+    title: String,
+    status: Status,
+}
+
+// Implement methods for the Task struct
+impl Task {
+    // Constructor function returning a new Task instance
+    fn new(title: &str) -> Self {
+        Self {
+            title: String::from(title),
+            status: Status::Pending,
+        }
+    }
+
+    // Method taking a mutable reference (&mut self) to modify the task
+    fn complete(&mut self) {
+        self.status = Status::Completed;
+    }
+
+    // Method taking an immutable reference (&self) to read data
+    fn summary(&self) -> String {
+        match self.status {
+            Status::Pending => format!("[ ] {}", self.title),
+            Status::Completed => format!("[x] {}", self.title),
+        }
+    }
+}
+
+fn main() {
+    // Create a mutable vector (growable list) of tasks
+    let mut tasks = vec![
+        Task::new("Install Rust"),
+        Task::new("Write first program"),
+    ];
+
+    // Modify the first task
+    tasks[0].complete();
+
+    // Iterate over references (&tasks) so we don't take ownership
+    for task in &tasks {
+        println!("{}", task.summary());
+    }
+}

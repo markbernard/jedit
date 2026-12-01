@@ -1,0 +1,6 @@
+<!ELEMENT note (to, from, heading, body)>
+<!ATTLIST note priority (low | normal | high) "normal">
+<!ELEMENT to (#PCDATA)>
+<!ELEMENT from (#PCDATA)>
+<!ELEMENT heading (#PCDATA)>
+<!ELEMENT body (#PCDATA)>

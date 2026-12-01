@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<js:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+                xmlns:js="library://ns.apache.org/royale/express">
+
+    <fx:Script>
+        <![CDATA[
+            private function sayHello():void {
+                var name:String = nameInput.text ? nameInput.text : "World";
+                greetingLabel.text = "Hello, " + name + "!";
+            }
+        ]]>
+    </fx:Script>
+
+    <js:initialView>
+        <js:View>
+            <js:VGroup gap="10">
+                <js:TextInput id="nameInput" text="Royale" />
+                <js:TextButton text="Greet" click="sayHello()" />
+                <js:Label id="greetingLabel" text="Hello, World!" />
+            </js:VGroup>
+        </js:View>
+    </js:initialView>
+
+</js:Application>

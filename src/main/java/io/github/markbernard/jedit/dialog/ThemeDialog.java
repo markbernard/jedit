@@ -64,8 +64,9 @@ import io.github.markbernard.jedit.theme.ThemeManager;
 public class ThemeDialog extends JDialog implements WindowListener {
     private static final Logger LOGGER = LoggerFactory.getLogger(ThemeDialog.class);
     private static final long serialVersionUID = -3171638741388684292L;
-
     private static final String COLOR = "color";
+    
+    private final ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     
     private transient RSyntaxTheme currentTheme;
     private transient RSyntaxTheme loadedTheme;
@@ -117,10 +118,10 @@ public class ThemeDialog extends JDialog implements WindowListener {
         super(owner, "Theme Editor", true);
         addWindowListener(this);
         setLayout(new BorderLayout());
-        ApplicationPreferences.getInstance().getThemeDialogLocation(this);
+        applicationPreferences.getThemeDialogLocation(this);
         mainSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
         add(mainSplit, BorderLayout.CENTER);
-        mainSplit.setDividerLocation(ApplicationPreferences.getInstance().getThemeDialogMainDividerLocation());
+        mainSplit.setDividerLocation(applicationPreferences.getThemeDialogMainDividerLocation());
         
         JPanel languagePanel = new JPanel(new BorderLayout());
         JScrollPane languageScroll = new JScrollPane(languagePanel);
@@ -181,7 +182,7 @@ public class ThemeDialog extends JDialog implements WindowListener {
     
     private void createStyleSelections() {
         styleSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
-        styleSplit.setDividerLocation(ApplicationPreferences.getInstance().getThemeDialogStyleDividerLocation());
+        styleSplit.setDividerLocation(applicationPreferences.getThemeDialogStyleDividerLocation());
         mainSplit.add(styleSplit, JSplitPane.RIGHT);
         JPanel styleSelectionsPanel = new JPanel(new GridLayout(0, 3, 5, 2));
         JScrollPane styleSelectionsScroll = new JScrollPane(styleSelectionsPanel);
@@ -573,7 +574,12 @@ public class ThemeDialog extends JDialog implements WindowListener {
                     content.append(buffer, 0, read);
                 }
                 syntaxTextArea.setText(content.toString());
-                scrollPane.getGutter().toggleBookmark(3);
+                scrollPane.getGutter().removeAllTrackingIcons();
+                int bookmark = 10;
+                if (bookmark >= syntaxTextArea.getLineCount()) {
+                    bookmark = syntaxTextArea.getLineCount() - 1;
+                }
+                scrollPane.getGutter().toggleBookmark(bookmark);
             }
         } catch (Exception e) {
             LOGGER.error("Could not load sample: {}", samplePath, e);
@@ -635,9 +641,9 @@ public class ThemeDialog extends JDialog implements WindowListener {
     }
 
     private void exit() {
-        ApplicationPreferences.getInstance().setThemeDialogLocation(this);
-        ApplicationPreferences.getInstance().setThemeDialogMainDividerLocation(mainSplit.getDividerLocation());
-        ApplicationPreferences.getInstance().setThemeDialogStyleDividerLocation(styleSplit.getDividerLocation());
+        applicationPreferences.setThemeDialogLocation(this);
+        applicationPreferences.setThemeDialogMainDividerLocation(mainSplit.getDividerLocation());
+        applicationPreferences.setThemeDialogStyleDividerLocation(styleSplit.getDividerLocation());
         setVisible(false);
     }
 
