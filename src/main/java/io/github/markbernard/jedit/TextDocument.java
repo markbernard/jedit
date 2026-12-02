@@ -67,6 +67,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollBar;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.event.CaretEvent;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -95,6 +96,8 @@ import io.github.markbernard.jedit.dialog.EncodingDialog;
 import io.github.markbernard.jedit.dialog.GoToDialog;
 import io.github.markbernard.jedit.theme.ThemeManager;
 
+import static io.github.markbernard.jedit.ApplicationPreferences.FILE_PATH_SEPARATOR;
+
 /**
  * @author Mark Bernard
  */
@@ -122,7 +125,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private long fileLength;
     private boolean alive;
     private final Object threadLock = new Object();
-    private Thread watchDog;
+    private Thread watchDogThread;
 
     private final transient ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     
@@ -164,9 +167,6 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         textScrollPane.setLineNumbersEnabled(applicationPreferences.isEnableLineNumbers());
         add(textScrollPane, BorderLayout.CENTER);
         syntaxTextArea.addCaretListener((CaretEvent e) -> updateStatusBar(e.getDot()) );
-        syntaxTextArea.addKeyListener(jEdit);
-        syntaxTextArea.addKeyListener(this);
-        updateStatusBar(syntaxTextArea.getCaretPosition());
         syntaxTextArea.addKeyListener(jEdit);
         syntaxTextArea.addKeyListener(this);
         undoManager = syntaxTextArea.getUndoManager();
@@ -412,7 +412,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * @return The full path to the file.
      */
     public String getFullFilePath() {
-        return filePath + ApplicationPreferences.FILE_PATH_SEPARATOR + fileName;
+        return filePath + FILE_PATH_SEPARATOR + fileName;
     }
 
     /**
@@ -520,21 +520,15 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         Reader in = null;
         
         try (TikaInputStream tikaInputStream = TikaInputStream.get(new BufferedInputStream(new FileInputStream(path))) ) {
+            checkForFileChanges = false;
             checkFileEncoding(tikaInputStream);
             in = new InputStreamReader(tikaInputStream);
             loadFileContents(in);
+            setDirty(false);
             String fullPathToFile = path.getAbsolutePath();
             setLanguageInfo(DocumentFormatType.determineFormatFromFile(fullPathToFile));
-            int index = fullPathToFile.lastIndexOf(".");
-            if (index > -1) {
-                String extension = fullPathToFile.substring(index + 1).toLowerCase();
-                Theme theme = ThemeManager.loadNativeTheme(extension);
-                if (theme != null) {
-                    theme.apply(syntaxTextArea);
-                }
-            }
+            checkForUserTheme(fullPathToFile);
             undoManager.discardAllEdits();
-            setDirty(false);
             readOnly = !path.canWrite() && !Files.isWritable(path.toPath());
             updateStatusBar(syntaxTextArea.getCaretPosition());
             fileLength = path.length();
@@ -548,6 +542,26 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         } finally {
             ResourceCleanup.close(in);
         }
+    }
+    
+    private void checkForUserTheme(String fullPathToFile) {
+        SwingUtilities.invokeLater(() -> {
+            int index = fullPathToFile.lastIndexOf(".");
+            if (index > -1) {
+                String extension = fullPathToFile.substring(index + 1).toLowerCase();
+                Theme theme = ThemeManager.loadNativeTheme(extension);
+                if (theme != null) {
+                    theme.apply(syntaxTextArea);
+                }
+            }
+        });
+    }
+    
+    /**
+     * 
+     */
+    public void reloadTheme() {
+        checkForUserTheme(filePath + FILE_PATH_SEPARATOR + fileName);
     }
 
     private void checkFileEncoding(TikaInputStream tikaInputStream) throws IOException {
@@ -591,8 +605,8 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     
     private void watchDog() {
         synchronized (threadLock) {
-            if (watchDog == null) {
-                watchDog = new Thread(() -> {
+            if (watchDogThread == null) {
+                watchDogThread = new Thread(() -> {
                     while (alive) {
                         try {
                             Thread.sleep(5000);
@@ -604,13 +618,13 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                         }
                     }
                 }, "Watchdog: " + fileName);
-                watchDog.start();
+                watchDogThread.start();
             }
         }
     }
     
     private void startMonitor() {
-        File file = new File(filePath + ApplicationPreferences.FILE_PATH_SEPARATOR + fileName);
+        File file = new File(filePath + FILE_PATH_SEPARATOR + fileName);
         try {
             if (fileLength != file.length() || fileTime.toInstant().isAfter(Files.getLastModifiedTime(file.toPath()).toInstant())) {
                 if (JOptionPane.showConfirmDialog(syntaxTextArea, 
@@ -618,7 +632,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                         "File Changed", 
                         JOptionPane.YES_NO_OPTION, 
                         JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION) {
-                    loadFile(new File(filePath + ApplicationPreferences.FILE_PATH_SEPARATOR + fileName));
+                    loadFile(new File(filePath + FILE_PATH_SEPARATOR + fileName));
                 } else {
                     dirty = true;
                     fileLength = file.length();
@@ -699,10 +713,19 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         return result;
     }
     
+    /**
+     * 
+     */
+    public void reload() {
+        if (!dirty || JOptionPane.showConfirmDialog(jEdit.getParentFrame(), "Reloading will cause all changes to be lost.\nClick Yes to reload and lose all changes.\nClick No to cancel the reload.", "Reload File", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION) {
+            loadFile(new File(filePath + FILE_PATH_SEPARATOR + fileName));
+        }
+    }
+    
     private boolean checkEncoding() {
         boolean encodingOk = EncodingType.getEncodingAliasMap().containsKey(charset);
 
-        if (!encodingOk && JOptionPane.showConfirmDialog(this, "<html><p>The current encoding (<b>" + charset.displayName() + "</b>) is not supported for saving.</p><p>To continue saving you must select a new encoding.</p><p>Click <b>OK</b> to change encodings.</p><p>Click <b>Cancel</b> to not save the current changes.</p><html>", "Invalid Encoding", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.OK_OPTION) {
+        if (!encodingOk && JOptionPane.showConfirmDialog(jEdit.getParentFrame(), "<html><p>The current encoding (<b>" + charset.displayName() + "</b>) is not supported for saving.</p><p>To continue saving you must select a new encoding.</p><p>Click <b>OK</b> to change encodings.</p><p>Click <b>Cancel</b> to not save the current changes.</p><html>", "Invalid Encoding", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.OK_OPTION) {
             EncodingDialog encodingDialog = new EncodingDialog(jEdit.getParentFrame(), charset);
             if (encodingDialog.showDialog()) {
                 encodingOk = true;
@@ -714,8 +737,9 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     }
 
     private void saveFile() {
+        checkForFileChanges = false;
         final JComponent parentComponent = this;
-        final String path = filePath + ApplicationPreferences.FILE_PATH_SEPARATOR + fileName;
+        final String path = filePath + FILE_PATH_SEPARATOR + fileName;
         new Thread(() -> {
             try (Writer out = new OutputStreamWriter(new FileOutputStream(path), charset)) {
                 if (applicationPreferences.isConvertTabsOrSpacesOnSave()) {
@@ -731,6 +755,8 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                 checkForFileChanges = true;
                 fileLength = file.length();
                 fileTime = Files.getLastModifiedTime(file.toPath());
+                dirty = false;
+                checkForFileChanges = true;
             } catch (FileNotFoundException e) {
                 String errorMessage = "Unable to create the file: " + path + "\n" + e.getMessage();
                 if (readOnly) {
@@ -773,7 +799,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         DirtyStatus result = DirtyStatus.DONT_SAVE_FILE;
         
         if (isDirty()) {
-            String saveFilePath = (fileName.equals(newFileName) ? fileName : applicationPreferences.getCurrentFilePath() + ApplicationPreferences.FILE_PATH_SEPARATOR + fileName);
+            String saveFilePath = (fileName.equals(newFileName) ? fileName : applicationPreferences.getCurrentFilePath() + FILE_PATH_SEPARATOR + fileName);
             int choice = JOptionPane.showOptionDialog(this, 
                     "Do you want to save changes to " + saveFilePath + "?", 
                     "JNotepad", 
@@ -930,7 +956,8 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
 
     @Override
     public void keyPressed(KeyEvent e) {
-        if (e.getKeyCode() == KeyEvent.VK_DOWN && Toolkit.getDefaultToolkit().getLockingKeyState(KeyEvent.VK_SCROLL_LOCK)) {
+        int keyCode = e.getKeyCode();
+        if (keyCode == KeyEvent.VK_DOWN && Toolkit.getDefaultToolkit().getLockingKeyState(KeyEvent.VK_SCROLL_LOCK)) {
             JScrollBar bar = textScrollPane.getVerticalScrollBar();
             int unitIncrement = syntaxTextArea.getFontMetrics(syntaxTextArea.getFont()).getHeight();
             int maximum = bar.getMaximum();
@@ -940,7 +967,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                 value = maximum;
             }
             bar.setValue(value);
-        } else if (e.getKeyCode() == KeyEvent.VK_UP && Toolkit.getDefaultToolkit().getLockingKeyState(KeyEvent.VK_SCROLL_LOCK)) {
+        } else if (keyCode == KeyEvent.VK_UP && Toolkit.getDefaultToolkit().getLockingKeyState(KeyEvent.VK_SCROLL_LOCK)) {
             JScrollBar bar = textScrollPane.getVerticalScrollBar();
             int unitIncrement = syntaxTextArea.getFontMetrics(syntaxTextArea.getFont()).getHeight();
             int minimum = bar.getMinimum();
@@ -951,6 +978,16 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             }
             bar.setValue(value);
         }
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+        /** not used */
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {
+        /** not used */
     }
 
     @Override
@@ -969,19 +1006,8 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     }
     
     @Override
-    public void keyReleased(KeyEvent e) {
-        /** not used */
-    }
-
-    @Override
-    public void keyTyped(KeyEvent e) {
-        /** not used */
-    }
-
-    @Override
     public void focusGained(FocusEvent e) {
         checkForFileChanges = true;
-        watchDog();
     }
 
     @Override

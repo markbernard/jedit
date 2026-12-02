@@ -172,6 +172,35 @@ public class FileAction extends AbstractAction {
     }
 
     /**
+     * Actions for the File > Save As menu item.
+     * 
+     * @author Mark Bernard
+     */
+    public static class ReloadAction extends AbstractAction {
+        private static final long serialVersionUID = 8295016518814119408L;
+        private final transient JEdit jEdit;
+
+        /**
+         * Set up values appropriate to the Save As menu item.
+         * 
+         * @param jEdit 
+         */
+        public ReloadAction(JEdit jEdit) {
+            this.jEdit = jEdit;
+            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_L);
+            putValue(Action.NAME, "Reload");
+            putValue(Action.SHORT_DESCRIPTION, "Reload document from disk.");
+            putValue(Action.SMALL_ICON, new IconGenerator("/icons/ReloadSmall.png").loadIcon());
+            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/Reload.png").loadIcon());
+        }
+        
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            new Thread(jEdit::reload, "Reload").start();
+        }
+    }
+
+    /**
      * Actions for the File > Page Setup menu item.
      * 
      * @author Mark Bernard

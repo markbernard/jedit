@@ -86,7 +86,8 @@ import io.github.markbernard.jedit.dialog.ThemeDialog;
 /**
  * 
  */
-public class JEdit implements WindowListener, KeyListener {
+public class JEdit extends JPanel implements WindowListener, KeyListener {
+    private static final long serialVersionUID = 6486752660588948736L;
     private static final String APPLICATION_TITLE = "JEdit";
     private static final Logger LOGGER = LoggerFactory.getLogger(JEdit.class);
     private static final Object TAB_LOCK = new Object();
@@ -128,12 +129,14 @@ public class JEdit implements WindowListener, KeyListener {
     public JEdit(JFrame parent, String[] args) {
         this.parent = parent;
         closeTabKeyPressed = false;
+        setLayout(new BorderLayout());
+        parent.add(this, BorderLayout.CENTER);
         parent.addWindowListener(this);
         parent.setIconImage(new IconGenerator("/icons/jedit.png").loadImage());
         applicationPreferences = ApplicationPreferences.getInstance();
         applicationPreferences.loadPrefs(parent);
         editorPanel = new JPanel(new BorderLayout());
-        parent.add(editorPanel, BorderLayout.CENTER);
+        add(editorPanel, BorderLayout.CENTER);
         tabbedPane = new JTabbedPane(SwingConstants.TOP);
         tabbedPane.setOpaque(false);
         tabbedPane.addMouseListener(new MouseAdapter() {
@@ -176,6 +179,7 @@ public class JEdit implements WindowListener, KeyListener {
         toolbar.add(new FileAction.NewAction(this));
         toolbar.add(new FileAction.OpenAction(this));
         toolbar.add(new FileAction.SaveAction(this));
+        toolbar.add(new FileAction.ReloadAction(this));
 
         toolbar.addSeparator();
         toolbar.add(new FileAction.ExitAction(this));
@@ -207,6 +211,8 @@ public class JEdit implements WindowListener, KeyListener {
         fileMenu.add(fileSaveMenuItem);
         JMenuItem fileSaveAsMenuItem = new JMenuItem(new FileAction.SaveAsAction(this));
         fileMenu.add(fileSaveAsMenuItem);
+        JMenuItem fileReloadMenuItem = new JMenuItem(new FileAction.ReloadAction(this));
+        fileMenu.add(fileReloadMenuItem);
         fileMenu.addSeparator();
         JMenuItem filePageSetupMenuItem = new JMenuItem(new FileAction.PageSetupAction(this));
         fileMenu.add(filePageSetupMenuItem);
@@ -766,6 +772,13 @@ public class JEdit implements WindowListener, KeyListener {
         
         return saved;
     }
+    
+    /**
+     * 
+     */
+    public void reload() {
+        currentDocument.reload();
+    }
 
     /**
      * @param tabComponent
@@ -889,6 +902,9 @@ public class JEdit implements WindowListener, KeyListener {
      */
     public void editStyles() {
         new ThemeDialog(parent).setVisible(true);
+        for (int i=0;i<tabbedPane.getTabCount();i++) {
+            ((TextDocument) tabbedPane.getComponentAt(i)).reloadTheme();
+        }
     }
     
     /**
