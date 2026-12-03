@@ -11,7 +11,7 @@
                 </then>
                 <else>
                     <!-- Default to Linux / Unix path -->
-                    <property name="LOG_DIR" value="~/.local/state/jtedit" />
+                    <property name="LOG_DIR" value="${user.home}/.local/state/jtedit" />
                 </else>
             </if>
         </else>

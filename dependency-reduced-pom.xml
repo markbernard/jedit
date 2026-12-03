@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>jedit</groupId>
-  <artifactId>jedit</artifactId>
-  <name>JEdit</name>
+  <groupId>jtedit</groupId>
+  <artifactId>jtedit</artifactId>
+  <name>JTEdit</name>
   <version>1.0.0</version>
   <build>
     <plugins>
@@ -33,7 +33,7 @@
               </filters>
               <transformers>
                 <transformer>
-                  <mainClass>io.github.markbernard.jedit.JEdit</mainClass>
+                  <mainClass>io.github.markbernard.jtedit.JTEdit</mainClass>
                 </transformer>
               </transformers>
             </configuration>
@@ -65,22 +65,22 @@
           </requires>
           <entries>
             <entry>
-              <name>/usr/bin/jedit</name>
-              <file>${project.basedir}/src/main/scripts/jedit.sh</file>
+              <name>/usr/bin/jtedit</name>
+              <file>${project.basedir}/src/main/scripts/jtedit.sh</file>
               <mode>0755</mode>
             </entry>
             <entry>
-              <name>/opt/jedit/jedit.png</name>
-              <file>${project.basedir}/src/main/os_app_res/jedit.png</file>
+              <name>/opt/jtedit/jtedit.png</name>
+              <file>${project.basedir}/src/main/os_app_res/jtedit.png</file>
               <mode>0644</mode>
             </entry>
             <entry>
-              <name>/usr/share/applications/jedit.desktop</name>
-              <file>${project.basedir}/src/main/os_app_res/jedit.desktop</file>
+              <name>/usr/share/applications/jtedit.desktop</name>
+              <file>${project.basedir}/src/main/os_app_res/jtedit.desktop</file>
               <mode>0644</mode>
             </entry>
             <entry>
-              <name>/opt/jedit/${project.build.finalName}.jar</name>
+              <name>/opt/jtedit/${project.build.finalName}.jar</name>
               <file>${project.build.directory}/${project.build.finalName}.jar</file>
               <mode>0644</mode>
             </entry>
@@ -109,8 +109,8 @@
                   </mapper>
                 </data>
                 <data>
-                  <src>src/main/os_app_res/jedit.png</src>
-                  <dst>/opt/${project.artifactId}/jedit.png</dst>
+                  <src>src/main/os_app_res/jtedit.png</src>
+                  <dst>/opt/${project.artifactId}/jtedit.png</dst>
                   <type>file</type>
                   <mapper>
                     <type>perm</type>
@@ -120,8 +120,8 @@
                   </mapper>
                 </data>
                 <data>
-                  <src>src/main/os_app_res/jedit.desktop</src>
-                  <dst>/usr/share/applications/jedit.desktop</dst>
+                  <src>src/main/os_app_res/jtedit.desktop</src>
+                  <dst>/usr/share/applications/jtedit.desktop</dst>
                   <type>file</type>
                   <mapper>
                     <type>perm</type>
@@ -131,8 +131,8 @@
                   </mapper>
                 </data>
                 <data>
-                  <src>src/main/scripts/jedit.sh</src>
-                  <dst>/usr/bin/jedit</dst>
+                  <src>src/main/scripts/jtedit.sh</src>
+                  <dst>/usr/bin/jtedit</dst>
                   <type>file</type>
                   <mapper>
                     <type>perm</type>
@@ -168,7 +168,7 @@
           <descriptors>
             <descriptor>src/main/assembly/zip.xml</descriptor>
           </descriptors>
-          <finalName>jedit</finalName>
+          <finalName>jtedit</finalName>
         </configuration>
       </plugin>
     </plugins>
