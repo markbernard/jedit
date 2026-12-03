@@ -609,6 +609,13 @@ public class JEdit extends JPanel implements WindowListener, KeyListener {
     }
     
     /**
+     * Remove search marks from current document
+     */
+    public void removeSearchMarks() {
+        currentDocument.removeSearchMarks();
+    }
+    
+    /**
      * Due to nesting issues this method does not use SwingUtilities.invokeLater.
      * Calling methods should wrap any calls to this method in SwingUtilities.invokeLater to make sure it runs on the EDT
      */

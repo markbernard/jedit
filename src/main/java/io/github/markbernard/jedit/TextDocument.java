@@ -159,7 +159,6 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
 
     
     private void createGui() {
-        setDirty(false);
         setLayout(new BorderLayout());
         syntaxTextArea = new RSyntaxTextArea(20, 60);
         syntaxTextArea.setSyntaxEditingStyle(SyntaxConstants.SYNTAX_STYLE_NONE);
@@ -172,7 +171,6 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         undoManager = syntaxTextArea.getUndoManager();
         syntaxTextArea.setFont(applicationPreferences.getCurrentFont());
         removeKeyStrokes(syntaxTextArea);
-        syntaxTextArea.getDocument().addDocumentListener(this);
         updateStatusBar(syntaxTextArea.getCaretPosition());
         syntaxTextArea.setTabsEmulated(applicationPreferences.isSpacesInsteadOfTabs());
         syntaxTextArea.setTabSize(applicationPreferences.getTabSize());
@@ -181,6 +179,8 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         textScrollPane.setIconRowHeaderEnabled(true);
         disableCtrlTab(syntaxTextArea);
         syntaxTextArea.addFocusListener(this);
+        syntaxTextArea.getDocument().addDocumentListener(this);
+        setDirty(false);
     }
 
     private void disableCtrlTab(JComponent component) {
@@ -311,6 +311,13 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         searchContext.setWholeWord(wholeWord);
         searchContext.setReplaceWith(replaceTerm);
         SearchEngine.replaceAll(syntaxTextArea, searchContext);
+    }
+    
+    /**
+     * Remove search markings
+     */
+    public void removeSearchMarks() {
+        syntaxTextArea.clearMarkAllHighlights();
     }
     
     /**
@@ -520,6 +527,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         Reader in = null;
         
         try (TikaInputStream tikaInputStream = TikaInputStream.get(new BufferedInputStream(new FileInputStream(path))) ) {
+            syntaxTextArea.getDocument().removeDocumentListener(this);
             checkForFileChanges = false;
             checkFileEncoding(tikaInputStream);
             in = new InputStreamReader(tikaInputStream);
@@ -531,10 +539,12 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             undoManager.discardAllEdits();
             readOnly = !path.canWrite() && !Files.isWritable(path.toPath());
             updateStatusBar(syntaxTextArea.getCaretPosition());
+            syntaxTextArea.getDocument().addDocumentListener(this);
             fileLength = path.length();
             fileTime = Files.getLastModifiedTime(path.toPath());
             checkForFileChanges = true;
             watchDog();
+            updateStatusBar(syntaxTextArea.getCaretPosition());
         } catch (FileNotFoundException e) {
             JOptionPane.showMessageDialog(this, "Unable to find the file: " + path, "Error loading file", JOptionPane.ERROR_MESSAGE);
         } catch (IOException e) {
@@ -719,6 +729,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     public void reload() {
         if (!dirty || JOptionPane.showConfirmDialog(jEdit.getParentFrame(), "Reloading will cause all changes to be lost.\nClick Yes to reload and lose all changes.\nClick No to cancel the reload.", "Reload File", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION) {
             loadFile(new File(filePath + FILE_PATH_SEPARATOR + fileName));
+            jEdit.setTitle();
         }
     }
     
@@ -750,12 +761,11 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                     }
                 }
                 out.write(syntaxTextArea.getText());
-                setDirty(false);
                 File file = new File(path);
                 checkForFileChanges = true;
                 fileLength = file.length();
                 fileTime = Files.getLastModifiedTime(file.toPath());
-                dirty = false;
+                setDirty(false);
                 checkForFileChanges = true;
             } catch (FileNotFoundException e) {
                 String errorMessage = "Unable to create the file: " + path + "\n" + e.getMessage();

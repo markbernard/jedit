@@ -50,6 +50,7 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
     private static final long serialVersionUID = 7765170324238442423L;
 
     private final ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
+    private final JEdit jEdit;
     private final JTextField findField;
     private JTextField replaceField;
     private final JCheckBox useRegex;
@@ -61,7 +62,7 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
     private JButton replaceButton;
     private JButton replaceAllButton;
     private final boolean replace;
-    
+
     /**
      * Set up GUI
      * 
@@ -71,6 +72,7 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
      */
     public SearchDialog(JFrame frame, JEdit jEdit, boolean replace) {
         super(frame, (replace ? "Replace" : "Find"), false);
+        this.jEdit = jEdit;
         this.replace = replace;
         setLayout(new BorderLayout());
         JPanel mainPanel = new JPanel(new BorderLayout());
@@ -90,7 +92,8 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
         findField = new JTextField(21);
         addEscapeToActionMap(findField);
         findInputPanel.add(findField, BorderLayout.CENTER);
-        findField.setText(jEdit.getSelectedText());
+        String findText = jEdit.getSelectedText();
+        findField.setText(findText);
         findLabel.setLabelFor(findField);
         findLabel.setDisplayedMnemonic(KeyEvent.VK_N);
         if (replace) {
@@ -154,7 +157,7 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
         findNextButton = new JButton(new EditAction.FindNextAction(jEdit, this));
         addEscapeToActionMap(findNextButton);
         buttonPanel.add(findNextButton);
-        findNextButton.setEnabled(false);
+        findNextButton.setEnabled(!findText.isEmpty());
         findNextButton.setIcon(null);
         JRootPane rootPane = getRootPane();
         rootPane.setDefaultButton(findNextButton);
@@ -162,19 +165,16 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
             replaceButton = new JButton(new DialogAction.ReplaceAction(jEdit, this));
             addEscapeToActionMap(replaceButton);
             buttonPanel.add(replaceButton);
-            replaceButton.setEnabled(false);
+            replaceButton.setEnabled(!findText.isEmpty());
             replaceAllButton = new JButton(new DialogAction.ReplaceAllAction(jEdit, this));
             addEscapeToActionMap(replaceAllButton);
             buttonPanel.add(replaceAllButton);
-            replaceAllButton.setEnabled(false);
+            replaceAllButton.setEnabled(!findText.isEmpty());
         }
         JButton cancel = new JButton("Cancel");
         addEscapeToActionMap(cancel);
         buttonPanel.add(cancel);
-        cancel.addActionListener((ActionEvent e) -> {
-            setVisible(false);
-            dispose();
-        });
+        cancel.addActionListener((ActionEvent e) -> exit() );
         
         setResizable(false);
         pack();
@@ -264,8 +264,14 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
         return wholeWord.isSelected();
     }
 
+    private void exit() {
+        setVisible(false);
+        jEdit.removeSearchMarks();
+        dispose();
+    }
+    
     @Override
     protected void userExit() {
-        //No effect when user clicks 'X'
+        exit();
     }
 }
