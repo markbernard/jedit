@@ -2,16 +2,16 @@
     <!-- Set LOG_DIR based on the Operating System -->
     <if condition='property("os.name").toLowerCase().contains("win")'>
         <then>
-            <property name="LOG_DIR" value="${LOCALAPPDATA}/jedit" />
+            <property name="LOG_DIR" value="${LOCALAPPDATA}/jtedit" />
         </then>
         <else>
             <if condition='property("os.name").toLowerCase().contains("mac")'>
                 <then>
-                    <property name="LOG_DIR" value="/Users/Shared/logs/jedit" />
+                    <property name="LOG_DIR" value="/Users/Shared/logs/jtedit" />
                 </then>
                 <else>
                     <!-- Default to Linux / Unix path -->
-                    <property name="LOG_DIR" value="~/.local/state/jedit" />
+                    <property name="LOG_DIR" value="~/.local/state/jtedit" />
                 </else>
             </if>
         </else>
@@ -19,9 +19,9 @@
 
     <!-- File Appender using the dynamic LOG_DIR -->
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>${LOG_DIR}/jedit.log</file>
+        <file>${LOG_DIR}/jtedit.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <fileNamePattern>${LOG_DIR}/jedit.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <fileNamePattern>${LOG_DIR}/jtedit.%d{yyyy-MM-dd}.log</fileNamePattern>
             <maxHistory>30</maxHistory>
         </rollingPolicy>
         <encoder>
@@ -29,7 +29,7 @@
         </encoder>
     </appender>
     
-    <logger name="io.github.markbernard.jedit" level="${JEDIT_LOG_LEVEL}" additivity="false">
+    <logger name="io.github.markbernard.jtedit" level="${JTEDIT_LOG_LEVEL}" additivity="false">
         <appender-ref ref="FILE" />
     </logger>
 </configuration>
