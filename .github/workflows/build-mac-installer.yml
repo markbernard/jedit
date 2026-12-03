@@ -27,19 +27,19 @@ jobs:
       - name: Prepare input directory
         run: |
           mkdir -p target/jpackage-input
-          cp target/jedit-1.0.0.jar target/jpackage-input/
+          cp target/jtedit-1.0.0.jar target/jpackage-input/
 
       - name: Package macOS Installer (.dmg)
         run: |
           jpackage \
             --type dmg \
-            --name "JEdit" \
+            --name "JTEdit" \
             --app-version "${GITHUB_REF_NAME#v}" \
             --input target/jpackage-input \
-            --main-jar jedit-1.0.0.jar \
+            --main-jar jtedit-1.0.0.jar \
             --main-class io.github.markbernard.jedit.JEdit \
-            --icon "src/main/resources/icons/jedit.icns" \
-            --java-options "-DJEDIT_LOG_LEVEL=WARN" \
+            --icon "src/main/resources/icons/jtedit.icns" \
+            --java-options "-DJTEDIT_LOG_LEVEL=WARN" \
             --dest target/installer 
 
       - name: Upload Installer Artifact
