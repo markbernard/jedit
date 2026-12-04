@@ -41,6 +41,30 @@
         </executions>
       </plugin>
       <plugin>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.3.1</version>
+        <executions>
+          <execution>
+            <id>copy-fat-jar-for-jpackage</id>
+            <phase>package</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.directory}/jpackage-input</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>${project.build.directory}</directory>
+                  <includes>
+                    <include>${project.artifactId}-${project.version}.jar</include>
+                  </includes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <groupId>de.dentrassi.maven</groupId>
         <artifactId>rpm</artifactId>
         <version>1.10.1</version>
@@ -169,6 +193,45 @@
             <descriptor>src/main/assembly/zip.xml</descriptor>
           </descriptors>
           <finalName>medit</finalName>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>run-jpackage</id>
+            <phase>package</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <executable>${java.home}/bin/jpackage</executable>
+          <arguments>
+            <argument>--type</argument>
+            <argument>exe</argument>
+            <argument>--dest</argument>
+            <argument>${project.build.directory}/installer</argument>
+            <argument>--input</argument>
+            <argument>${project.build.directory}/jpackage-input</argument>
+            <argument>--icon</argument>
+            <argument>${project.basedir}/src/main/os_app_res/medit.ico</argument>
+            <argument>--vendor</argument>
+            <argument>Mark Bernard</argument>
+            <argument>--name</argument>
+            <argument>${project.name}</argument>
+            <argument>--app-version</argument>
+            <argument>${project.version}</argument>
+            <argument>--main-jar</argument>
+            <argument>${project.build.finalName}.jar</argument>
+            <argument>--main-class</argument>
+            <argument>io.github.markbernard.medit.MEdit</argument>
+            <argument>--win-shortcut</argument>
+            <argument>--win-menu</argument>
+          </arguments>
         </configuration>
       </plugin>
     </plugins>
