@@ -1,9 +1,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>jtedit</groupId>
-    <artifactId>jtedit</artifactId>
+    <groupId>medit</groupId>
+    <artifactId>medit</artifactId>
     <version>1.1.0</version>
-    <name>JTEdit</name>
+    <name>MEdit</name>
 
 
     <properties>
@@ -92,7 +92,7 @@
                             </filters>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>io.github.markbernard.jtedit.JTEdit</mainClass>
+                                    <mainClass>io.github.markbernard.medit.MEdit</mainClass>
                                 </transformer>
                             </transformers>
                         </configuration>
@@ -124,22 +124,22 @@
                 </requires>
                 <entries>
                   <entry>
-                    <name>/usr/bin/jtedit</name>
-                    <file>${project.basedir}/src/main/scripts/jtedit.sh</file>
+                    <name>/usr/bin/medit</name>
+                    <file>${project.basedir}/src/main/scripts/medit.sh</file>
                     <mode>0755</mode>
                   </entry>
                   <entry>
-                    <name>/opt/jtedit/jtedit.png</name>
-                    <file>${project.basedir}/src/main/os_app_res/jtedit.png</file>
+                    <name>/opt/medit/medit.png</name>
+                    <file>${project.basedir}/src/main/os_app_res/medit.png</file>
                     <mode>0644</mode>
                   </entry>
                   <entry>
-                    <name>/usr/share/applications/jtedit.desktop</name>
-                    <file>${project.basedir}/src/main/os_app_res/jtedit.desktop</file>
+                    <name>/usr/share/applications/medit.desktop</name>
+                    <file>${project.basedir}/src/main/os_app_res/medit.desktop</file>
                     <mode>0644</mode>
                   </entry>
                   <entry>
-                    <name>/opt/jtedit/${project.build.finalName}.jar</name>
+                    <name>/opt/medit/${project.build.finalName}.jar</name>
                     <file>${project.build.directory}/${project.build.finalName}.jar</file>
                     <mode>0644</mode>
                   </entry>
@@ -168,8 +168,8 @@
                                     </mapper>
                                 </data>
                                 <data>
-                                    <src>src/main/os_app_res/jtedit.png</src>
-                                    <dst>/opt/${project.artifactId}/jtedit.png</dst>
+                                    <src>src/main/os_app_res/medit.png</src>
+                                    <dst>/opt/${project.artifactId}/medit.png</dst>
                                     <type>file</type>
                                     <mapper>
                                         <type>perm</type>
@@ -179,8 +179,8 @@
                                     </mapper>
                                 </data>
                                 <data>
-                                    <src>src/main/os_app_res/jtedit.desktop</src>
-                                    <dst>/usr/share/applications/jtedit.desktop</dst>
+                                    <src>src/main/os_app_res/medit.desktop</src>
+                                    <dst>/usr/share/applications/medit.desktop</dst>
                                     <type>file</type>
                                     <mapper>
                                         <type>perm</type>
@@ -190,8 +190,8 @@
                                     </mapper>
                                 </data>
                                 <data>
-                                    <src>src/main/scripts/jtedit.sh</src>
-                                    <dst>/usr/bin/jtedit</dst>
+                                    <src>src/main/scripts/medit.sh</src>
+                                    <dst>/usr/bin/medit</dst>
                                     <type>file</type>
                                     <mapper>
                                         <type>perm</type>
@@ -219,7 +219,7 @@
                     <descriptors>
                         <descriptor>src/main/assembly/zip.xml</descriptor>
                     </descriptors>
-                    <finalName>jtedit</finalName>
+                    <finalName>medit</finalName>
                 </configuration>
                 <executions>
                     <execution>
