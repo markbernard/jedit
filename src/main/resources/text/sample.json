@@ -1,0 +1,12 @@
+{
+  "id": 101,
+  "name": "Wireless Headphones",
+  "inStock": true,
+  "price": 79.99,
+  "discount": null,
+  "tags": ["audio", "electronics", "bluetooth"],
+  "supplier": {
+    "name": "SoundWorks",
+    "country": "Canada"
+  }
+}

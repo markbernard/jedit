@@ -1,0 +1,21 @@
+---
+# App configuration example
+app_name: TaskTracker
+version: 1.2
+enabled: true
+max_retries: 3
+
+server:
+  host: localhost
+  port: 8080
+
+features:
+  - notifications
+  - dark_mode
+  - export_csv
+
+users:
+  - name: Alex Rivera
+    role: admin
+  - name: Sam Patel
+    role: editor

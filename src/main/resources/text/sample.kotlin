@@ -1,0 +1,29 @@
+// Data class automatically generates toString(), equals(), and copy()
+data class Task(
+    val id: Int,
+    val title: String,
+    val assignee: String? = null, // Nullable type
+    val isCompleted: Boolean = false
+)
+
+// Extension function to format a task cleanly
+fun Task.summary(): String {
+    val status = if (isCompleted) "[Done]" else "[Pending]"
+    val owner = assignee ?: "Unassigned" // Elvis operator for null safety
+    return "$status #$id: $title (Assigned to: $owner)"
+}
+
+fun main() {
+    val tasks = listOf(
+        Task(1, "Set up project", "Alice", isCompleted = true),
+        Task(2, "Write API endpoints", "Bob"),
+        Task(3, "Update documentation")
+    )
+
+    println("--- All Tasks ---")
+    tasks.forEach { println(it.summary()) }
+
+    println("\n--- Pending Tasks ---")
+    tasks.filter { !it.isCompleted }
+         .forEach { println(it.title) }
+}

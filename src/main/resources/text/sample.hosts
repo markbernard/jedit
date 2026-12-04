@@ -1,0 +1,13 @@
+# Loopback addresses (standard default)
+127.0.0.1       localhost
+::1             localhost ip6-localhost ip6-loopback
+
+# Local development / custom domain mapping
+127.0.0.1       app.localtest.me api.localtest.me
+
+# Local network device / server mapping
+192.168.1.50    media-server.local media-server
+
+# Block a domain locally (redirect to loopback/null)
+0.0.0.0         ads.example.com
+::1             ads.example.com
