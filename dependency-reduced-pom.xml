@@ -209,6 +209,7 @@
           </execution>
         </executions>
         <configuration>
+          <skip>${skipWindowsStep}</skip>
           <executable>${java.home}/bin/jpackage</executable>
           <arguments>
             <argument>--type</argument>
@@ -239,5 +240,6 @@
   <properties>
     <maven.compiler.release>16</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <skipWindowsStep>true</skipWindowsStep>
   </properties>
 </project>
