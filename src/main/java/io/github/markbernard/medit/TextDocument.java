@@ -19,8 +19,6 @@
  */
 package io.github.markbernard.medit;
 
-import static io.github.markbernard.medit.ApplicationPreferences.FILE_PATH_SEPARATOR;
-
 import java.awt.AWTKeyStroke;
 import java.awt.BorderLayout;
 import java.awt.Font;
@@ -61,7 +59,6 @@ import java.util.Map.Entry;
 import javax.print.attribute.PrintRequestAttributeSet;
 import javax.swing.ImageIcon;
 import javax.swing.InputMap;
-import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -98,6 +95,9 @@ import io.github.markbernard.medit.dialog.EncodingDialog;
 import io.github.markbernard.medit.dialog.GoToDialog;
 import io.github.markbernard.medit.theme.ThemeManager;
 
+import static io.github.markbernard.medit.ApplicationPreferences.FILE_PATH_SEPARATOR;
+import static io.github.markbernard.medit.ApplicationPreferences.TEMP_FOLDER;
+
 /**
  * @author Mark Bernard
  */
@@ -106,6 +106,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private static final Logger LOGGER = LoggerFactory.getLogger(TextDocument.class);
     private static final String[] NEW_LINE_CHAR = {"\n", "\r\n"};
     private static final Object DIRTY_LOCK = new Object();
+    private static final long BACKUP_INTERVAL = 1000 * 60 * 5; //5 minutes
     
     private final transient MEdit mEdit;
     private RSyntaxTextArea syntaxTextArea;
@@ -123,9 +124,12 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private boolean checkForFileChanges;
     private FileTime fileTime;
     private long fileLength;
-    private boolean alive;
+    private boolean fileCheckAlive;
+    private boolean backupAlive;
     private final Object threadLock = new Object();
     private Thread watchDogThread;
+    private Thread backupThread;
+    private long nextBackupTime;
 
     private final transient ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     
@@ -135,11 +139,13 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      */
     public TextDocument(MEdit mEdit, int documentNumber) {
         checkForFileChanges = false;
-        alive = true;
+        fileCheckAlive = true;
+        backupAlive = true;
         this.mEdit = mEdit;
         newFileName = "new " + documentNumber;
         fileName = newFileName;
         charset = StandardCharsets.UTF_8;
+        backupMonitor();
         createGui();
         setLanguageInfo(DocumentFormatType.determineFormatFromFile(""));
     }
@@ -150,9 +156,11 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      */
     public TextDocument(MEdit mEdit, File file) {
         checkForFileChanges = false;
-        alive = true;
+        fileCheckAlive = true;
+        backupAlive = true;
         this.mEdit = mEdit;
         parseFileName(file.getAbsolutePath().replace("\\", "/"));
+        backupMonitor();
         createGui();
         loadFile(file);
     }
@@ -174,6 +182,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         updateStatusBar(syntaxTextArea.getCaretPosition());
         syntaxTextArea.setTabsEmulated(applicationPreferences.isSpacesInsteadOfTabs());
         syntaxTextArea.setTabSize(applicationPreferences.getTabSize());
+        syntaxTextArea.setLineWrap(applicationPreferences.isWordWrap());
         textScrollPane.getGutter().setBookmarkIcon(new ImageIcon(getClass().getResource("/icons/BookmarkIcon.png")));
         textScrollPane.getGutter().setBookmarkingEnabled(true);
         textScrollPane.setIconRowHeaderEnabled(true);
@@ -373,9 +382,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * @param formatWordWrap 
      * @param toolbar 
      */
-    public void wordWrap(JCheckBoxMenuItem formatWordWrap) {
-        formatWordWrap.setSelected(applicationPreferences.isWordWrap());
-        formatWordWrap.repaint();
+    public void wordWrap() {
         syntaxTextArea.setLineWrap(applicationPreferences.isWordWrap());
         syntaxTextArea.revalidate();
     }
@@ -613,11 +620,31 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         syntaxTextArea.setText(content.toString());
     }
     
+    /**
+     * @param orphanFile
+     */
+    public void loadOrphanFile(File orphanFile) {
+        loadFile(orphanFile);
+        fileName = orphanFile.getName();
+        int index = fileName.indexOf(".bak");
+        if (index > 0) {
+            fileName = fileName.substring(0, index);
+        }
+    }
+    
+    /**
+     * 
+     */
+    public void setOrphanDirty() {
+        setDirty(true);
+        nextBackupTime = 0;
+    }
+    
     private void watchDog() {
         synchronized (threadLock) {
             if (watchDogThread == null) {
                 watchDogThread = new Thread(() -> {
-                    while (alive) {
+                    while (fileCheckAlive) {
                         try {
                             Thread.sleep(5000);
                             if (checkForFileChanges && !filePath.isBlank()) {
@@ -653,6 +680,39 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             LOGGER.error("Could no get file time for " + fileName, e);
         }
     }
+    
+    private void backupMonitor() {
+        synchronized (threadLock) {
+            if (backupThread == null) {
+                backupThread = new Thread(() -> {
+                    nextBackupTime = System.currentTimeMillis() + BACKUP_INTERVAL;
+                    while (backupAlive) {
+                        long timeCheck = System.currentTimeMillis();
+                        if (isDirty() && timeCheck >= nextBackupTime) {
+                            performBackup();
+                            nextBackupTime = timeCheck + BACKUP_INTERVAL;
+                        } else {
+                            try { Thread.sleep(5000); } catch (InterruptedException e) { /** Cannot do anything about interruption */ } // check again in 5 seconds.
+                        }
+                    }
+                }, "Backup-" + fileName);
+                backupThread.start();
+            }
+        }
+    }
+    
+    private void performBackup() {
+        File backupFile;
+        
+        if (filePath.isBlank()) {
+            backupFile = new File(TEMP_FOLDER + fileName + ".bak");
+            backupFile.getParentFile().mkdirs();
+            backupFile.deleteOnExit();
+        } else {
+            backupFile = new File(filePath + FILE_PATH_SEPARATOR + fileName + ".bak");
+        }
+        saveFile(backupFile.getAbsolutePath(), false);
+    }
 
     private void removeKeyStrokes(RSyntaxTextArea textArea) {
         InputMap targetMap = null;
@@ -686,7 +746,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             if (fileName.equals(newFileName)) {
                 result = saveAs();
             } else {
-                saveFile();
+                saveFile(filePath + FILE_PATH_SEPARATOR + fileName, true);
                 setDirty(false);
                 
                 result = true;
@@ -713,7 +773,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                 String selectedFilePath = selectedFile.getAbsolutePath().replace("\\", "/");
                 parseFileName(selectedFilePath);
                 setLanguageInfo(DocumentFormatType.determineFormatFromFile(selectedFilePath));
-                saveFile();
+                saveFile(filePath + FILE_PATH_SEPARATOR + fileName, true);
                 setDirty(false);
             } else {
                 result = false;
@@ -747,10 +807,9 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         return encodingOk;
     }
 
-    private void saveFile() {
+    private void saveFile(final String path, boolean clearDirty) {
         checkForFileChanges = false;
         final JComponent parentComponent = this;
-        final String path = filePath + FILE_PATH_SEPARATOR + fileName;
         new Thread(() -> {
             try (Writer out = new OutputStreamWriter(new FileOutputStream(path), charset)) {
                 if (applicationPreferences.isConvertTabsOrSpacesOnSave()) {
@@ -765,7 +824,9 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                 checkForFileChanges = true;
                 fileLength = file.length();
                 fileTime = Files.getLastModifiedTime(file.toPath());
-                setDirty(false);
+                if (clearDirty) {
+                    setDirty(false);
+                }
                 checkForFileChanges = true;
             } catch (FileNotFoundException e) {
                 String errorMessage = "Unable to create the file: " + path + "\n" + e.getMessage();
@@ -799,7 +860,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             saveCompleted = false;
         }
         if (saveCompleted) {
-            alive = false;
+            fileCheckAlive = false;
         }
         
         return saveCompleted;
@@ -907,6 +968,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         if (!isDirty()) {
             setDirty(true);
             mEdit.setTitle();
+            nextBackupTime = 0;
         }
         repaint();
     }
@@ -1022,9 +1084,15 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
 
     @Override
     public void focusLost(FocusEvent e) {
-        checkForFileChanges = false;        
+        checkForFileChanges = false;
     }
 
+    @Override
+    public void removeNotify() {
+        fileCheckAlive = false;
+        backupAlive = false;
+    }
+    
     enum DirtyStatus {
         SAVE_FILE, DONT_SAVE_FILE, CANCEL_ACTION;
     }

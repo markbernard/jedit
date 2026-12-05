@@ -80,8 +80,11 @@ import io.github.markbernard.medit.action.HelpAction;
 import io.github.markbernard.medit.action.PreferencesAction;
 import io.github.markbernard.medit.dialog.AboutDialog;
 import io.github.markbernard.medit.dialog.ConfigurationDialog;
+import io.github.markbernard.medit.dialog.OrphanDialog;
 import io.github.markbernard.medit.dialog.SearchDialog;
 import io.github.markbernard.medit.dialog.ThemeDialog;
+
+import static io.github.markbernard.medit.ApplicationPreferences.TEMP_FOLDER;
 
 /**
  * 
@@ -163,13 +166,28 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         createToolBar();
         createStatusBar();
         setupCtrlTab(tabbedPane);
-        if (args.length == 0) {
-            newDocument();
-        } else {
-            for (String arg : args) {
-                loadFile(new File(arg));
+        setVisible(true);
+        new Thread(() -> {
+            List<TextDocument> loadedDocuments = checkForOrphans();
+            if (loadedDocuments.size() > 0) {
+                for (TextDocument doc : loadedDocuments) {
+                    doc.setOrphanDirty();
+                    int index = tabbedPane.indexOfComponent(doc);
+                    if (index > -1) {
+                        TabComponent tabComponent = (TabComponent) tabbedPane.getTabComponentAt(index);
+                        tabComponent.setName(doc.getTitle());
+                    }
+                }
+            } else {
+                if (args.length == 0) {
+                    newDocument();
+                } else {
+                    for (String arg : args) {
+                        loadFile(new File(arg));
+                    }
+                }
             }
-        }
+        }, "Document Check").start();
     }
     
     private void createToolBar() {
@@ -188,6 +206,9 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         toolbar.add(new EditAction.CutAction(this));
         toolbar.add(new EditAction.CopyAction(this));
         toolbar.add(new EditAction.PasteAction(this));
+
+        toolbar.addSeparator();
+        toolbar.add(DocumentAction.WordWrapAction.getInstance(this));
 
         toolbar.addSeparator();
         toolbar.add(new EditAction.FindAction(this));
@@ -336,6 +357,34 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
                 }
             }
         });
+    }
+    
+    private List<TextDocument> checkForOrphans() {
+        List<TextDocument> loadedDocuments = new ArrayList<>();
+        File tempFolder = new File(TEMP_FOLDER);
+        File[] tempFiles = tempFolder.listFiles();
+        List<String> orphanFiles = new ArrayList<>();
+        for (File tempFile : tempFiles) {
+            if (tempFile.getAbsolutePath().endsWith(".bak")) {
+                orphanFiles.add(tempFile.getAbsolutePath());
+            }
+        }
+        if (orphanFiles.size() > 0) {
+            OrphanDialog dialog = new OrphanDialog(parent, orphanFiles);
+            dialog.setVisible(true);
+            List<String> selectedOrphans = dialog.getSelectedOrphans();
+            for (String orphan : orphanFiles) {
+                File orphanFile = new File(orphan);
+                if (selectedOrphans.contains(orphan)) {
+                    newDocument();
+                    currentDocument.loadOrphanFile(orphanFile);
+                    loadedDocuments.add(currentDocument);
+                }
+                orphanFile.delete();
+            }
+        }
+        
+        return loadedDocuments;
     }
     
     private void updateRecentDocuments() {
@@ -832,7 +881,13 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
      * Toggle word wrapping
      */
     public void wordWrap() {
-        SwingUtilities.invokeLater(() -> currentDocument.wordWrap(formatWordWrap) );
+        SwingUtilities.invokeLater(() -> { 
+            formatWordWrap.setSelected(applicationPreferences.isWordWrap());
+            formatWordWrap.repaint();
+            for (int i=0;i<tabbedPane.getTabCount();i++) {
+                ((TextDocument) tabbedPane.getComponentAt(i)).wordWrap();
+            }
+        } );
     }
 
     /**
@@ -950,7 +1005,9 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     
     @Override
     public void windowOpened(WindowEvent e) {
-        currentDocument.shown();
+        if (currentDocument != null) {
+            currentDocument.shown();
+        }
     }
 
     @Override
