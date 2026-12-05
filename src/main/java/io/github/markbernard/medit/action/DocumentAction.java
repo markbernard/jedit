@@ -94,7 +94,7 @@ public class DocumentAction extends AbstractAction {
                 putValue(Action.SMALL_ICON, new IconGenerator("/icons/WordWrapSmall" + (applicationPreferences.isWordWrap() ? "On" : "Off") + ".png").loadIcon());
                 putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/WordWrap" + (applicationPreferences.isWordWrap() ? "On" : "Off") + ".png").loadIcon());
                 mEdit.wordWrap();
-            }, Translations.getString("DialogAction.WordWrapAction.wordwrap")).start();
+            }, "Word Wrap").start();
         }
         
     }

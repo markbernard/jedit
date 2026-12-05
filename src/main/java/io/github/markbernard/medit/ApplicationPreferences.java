@@ -47,6 +47,8 @@ public class ApplicationPreferences {
     private static final Logger LOGGER = LoggerFactory.getLogger(ApplicationPreferences.class);
     /** Define in one spot to use everywhere */
     public static final String FILE_PATH_SEPARATOR = "/";
+    /** Application temp folder */
+    public static final String TEMP_FOLDER = System.getProperty("java.io.tmpdir").replace("\\", "/") + "MEdit/";
 
     private static final String USER_HOME = System.getProperty("user.home");
     private static final String CONFIG_FILE_NAME = "medit_config.xml";
